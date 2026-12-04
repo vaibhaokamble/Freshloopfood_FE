@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { listRecords } from "../api/httpClient.js";
 
-export function useCatalog(resource, filters, revision) {
+export function useCatalog(resource, filters, revision, enabled = true) {
   const [result, setResult] = useState({
     data: null,
     loading: true,
@@ -9,6 +9,7 @@ export function useCatalog(resource, filters, revision) {
   });
   const filterKey = JSON.stringify(filters);
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     setResult((previous) => ({ ...previous, loading: true, error: null }));
     listRecords(resource, JSON.parse(filterKey), controller.signal)
@@ -22,7 +23,7 @@ export function useCatalog(resource, filters, revision) {
           setResult({ data: null, loading: false, error });
       });
     return () => controller.abort();
-  }, [resource, filterKey, revision]);
+  }, [resource, filterKey, revision, enabled]);
   return result;
 }
 

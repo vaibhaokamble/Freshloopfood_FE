@@ -10,3 +10,10 @@ export function createProduct(createProductRequest) {
 export function getProduct(productId, signal) {
   return apiRequest("/products/" + productId, { signal });
 }
+
+export function updateProduct(productId, updateProductRequest) {
+  return apiRequest("/products/" + productId, {
+    method: "PATCH",
+    body: updateProductRequest,
+  });
+}

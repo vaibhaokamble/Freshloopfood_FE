@@ -1,18 +1,25 @@
 export class ApiError extends Error {
-  constructor(message, code, fieldErrors = []) {
+  constructor(message, code, fieldErrors = [], status) {
     super(message);
     this.code = code;
     this.fieldErrors = fieldErrors;
+    this.status = status;
   }
 }
 
-export async function apiRequest(path, { body, signal, method = "GET" } = {}) {
+export async function apiRequest(
+  path,
+  { body, signal, method = "GET", headers = {} } = {},
+) {
   let response;
   try {
     response = await fetch("/api/v1" + path, {
       method,
       signal,
-      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      headers: {
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...headers,
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (error) {
@@ -43,6 +50,7 @@ export async function apiRequest(path, { body, signal, method = "GET" } = {}) {
       payload.message || "The request could not be completed.",
       payload.code,
       payload.fieldErrors,
+      response.status,
     );
   }
   return payload.data;

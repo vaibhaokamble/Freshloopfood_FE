@@ -7,6 +7,7 @@ export default function Modal({
   children,
   onClose,
   busy = false,
+  eyebrow = "CATALOG",
 }) {
   const dialogReference = useRef(null);
   useEffect(() => {
@@ -34,7 +35,7 @@ export default function Modal({
       <div className="drawer-content">
         <header className="drawer-header">
           <div>
-            <span className="eyebrow">CATALOG</span>
+            <span className="eyebrow">{eyebrow}</span>
             <h2 id="dialog-title">{title}</h2>
           </div>
           <button

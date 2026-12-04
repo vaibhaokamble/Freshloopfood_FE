@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import Modal from "../../shared/components/Modal.jsx";
 import { getProduct } from "./productApi.js";
 
-export default function ProductDetail({ productId, onClose }) {
+export default function ProductDetail({
+  productId,
+  onClose,
+  onEdit,
+  onDelete,
+}) {
   const [state, setState] = useState({ product: null, error: null });
   useEffect(() => {
     const controller = new AbortController();
@@ -26,37 +31,51 @@ export default function ProductDetail({ productId, onClose }) {
       ) : !state.product ? (
         <p role="status">Loading product…</p>
       ) : (
-        <dl className="detail-list">
-          <div>
-            <dt>SKU</dt>
-            <dd>{state.product.sku}</dd>
+        <>
+          <dl className="detail-list">
+            <div>
+              <dt>SKU</dt>
+              <dd>{state.product.sku}</dd>
+            </div>
+            <div>
+              <dt>Selling price</dt>
+              <dd>
+                {new Intl.NumberFormat("en-IN", {
+                  style: "currency",
+                  currency: "INR",
+                }).format(state.product.sellingPrice)}
+              </dd>
+            </div>
+            <div>
+              <dt>Unit</dt>
+              <dd>{state.product.unit}</dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>{state.product.active ? "Active" : "Inactive"}</dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>
+                {new Date(state.product.createdAt).toLocaleString("en-IN")}
+              </dd>
+            </div>
+          </dl>
+          <div className="form-actions">
+            <button
+              className="button secondary danger-text"
+              onClick={() => onDelete(state.product)}
+            >
+              Delete product
+            </button>
+            <button
+              className="button primary"
+              onClick={() => onEdit(state.product)}
+            >
+              Edit product
+            </button>
           </div>
-          <div>
-            <dt>Selling price</dt>
-            <dd>
-              {new Intl.NumberFormat("en-IN", {
-                style: "currency",
-                currency: "INR",
-              }).format(state.product.sellingPrice)}
-            </dd>
-          </div>
-          <div>
-            <dt>Unit</dt>
-            <dd>{state.product.unit}</dd>
-          </div>
-          <div>
-            <dt>Status</dt>
-            <dd>{state.product.active ? "Active" : "Inactive"}</dd>
-          </div>
-          <div>
-            <dt>Created</dt>
-            <dd>{new Date(state.product.createdAt).toLocaleString("en-IN")}</dd>
-          </div>
-          <div>
-            <dt>Product ID</dt>
-            <dd className="identifier">{state.product.id}</dd>
-          </div>
-        </dl>
+        </>
       )}
     </Modal>
   );

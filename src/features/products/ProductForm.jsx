@@ -2,14 +2,21 @@ import { useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import Modal from "../../shared/components/Modal.jsx";
 import FormField from "../../shared/components/FormField.jsx";
-import { createProduct } from "./productApi.js";
+import { createProduct, updateProduct } from "./productApi.js";
 
-export default function ProductForm({ onClose, onSuccess }) {
+export default function ProductForm({
+  product,
+  onClose,
+  onSuccess,
+  onConflict,
+}) {
+  const editing = !!product;
   const [values, setValues] = useState({
-    sku: "",
-    name: "",
-    unit: "",
-    sellingPrice: "",
+    sku: product?.sku || "",
+    name: product?.name || "",
+    unit: product?.unit || "",
+    sellingPrice: product?.sellingPrice || "",
+    active: product?.active ?? true,
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -22,32 +29,48 @@ export default function ProductForm({ onClose, onSuccess }) {
   function change(event) {
     setValues((previous) => ({
       ...previous,
-      [event.target.name]: event.target.value,
+      [event.target.name]:
+        event.target.type === "checkbox"
+          ? event.target.checked
+          : event.target.value,
     }));
   }
   async function submit(event) {
     event.preventDefault();
-    if (requestInProgress.current) return;
+    if (requestInProgress.current || error?.code === "VERSION_CONFLICT") return;
     requestInProgress.current = true;
     setSubmitting(true);
     setError(null);
     try {
-      const product = await createProduct({
-        ...values,
+      const productDetails = {
+        name: values.name.trim(),
+        unit: values.unit.trim(),
         sellingPrice: values.sellingPrice.trim(),
-      });
-      onSuccess(product);
+      };
+      const savedProduct = editing
+        ? await updateProduct(product.id, {
+            ...productDetails,
+            active: values.active,
+            version: product.version,
+          })
+        : await createProduct({ ...productDetails, sku: values.sku.trim() });
+      onSuccess(savedProduct);
     } catch (failure) {
       setError(failure);
       setSubmitting(false);
+      if (failure.code === "VERSION_CONFLICT") onConflict?.();
     } finally {
       requestInProgress.current = false;
     }
   }
   return (
     <Modal
-      title="Add a product"
-      description="Give your product a clear name, a unique SKU and a selling price."
+      title={editing ? "Edit product" : "Add a product"}
+      description={
+        editing
+          ? "Update catalog details while preserving existing stock history."
+          : "Give your product a clear name, a unique SKU and a selling price."
+      }
       onClose={onClose}
       busy={submitting}
     >
@@ -55,6 +78,12 @@ export default function ProductForm({ onClose, onSuccess }) {
         {error && (
           <div className="error-notice" role="alert">
             {error.message}
+            {error.code === "VERSION_CONFLICT" && (
+              <p>
+                The catalog has been refreshed. Close this form and reopen the
+                product to review its latest details.
+              </p>
+            )}
           </div>
         )}
         <div className="form-section">
@@ -76,12 +105,15 @@ export default function ProductForm({ onClose, onSuccess }) {
             placeholder="e.g. MILK-500"
             required
             maxLength={40}
+            readOnly={editing}
             value={values.sku}
             onChange={change}
             error={fieldErrors.sku}
           />
           <p className="field-help">
-            A unique reference for this product. Saved in uppercase.
+            {editing
+              ? "SKU is fixed after creation."
+              : "A unique reference for this product. Saved in uppercase."}
           </p>
         </div>
         <div className="form-section">
@@ -92,10 +124,17 @@ export default function ProductForm({ onClose, onSuccess }) {
             placeholder="e.g. packet, bottle, loaf"
             required
             maxLength={30}
+            readOnly={editing && !!product.observationStartDate}
             value={values.unit}
             onChange={change}
             error={fieldErrors.unit}
           />
+          {editing && product.observationStartDate && (
+            <p className="field-help">
+              Unit is fixed after the first stock receipt so saved quantities
+              keep their meaning.
+            </p>
+          )}
           <FormField
             label="Selling price (INR)"
             name="sellingPrice"
@@ -111,6 +150,24 @@ export default function ProductForm({ onClose, onSuccess }) {
             Enter a positive price with up to two decimal places.
           </p>
         </div>
+        {editing && (
+          <div className="status-setting">
+            <label className="checkbox-label">
+              <input
+                name="active"
+                type="checkbox"
+                checked={values.active}
+                onChange={change}
+              />
+              Active product
+            </label>
+            <p>
+              {values.active
+                ? "Available for receiving and future sales."
+                : "Existing stock history stays visible. New receipts and future sales are stopped until reactivated."}
+            </p>
+          </div>
+        )}
         <div className="form-actions">
           <button
             type="button"
@@ -120,9 +177,16 @@ export default function ProductForm({ onClose, onSuccess }) {
           >
             Cancel
           </button>
-          <button className="button primary" disabled={submitting}>
+          <button
+            className="button primary"
+            disabled={submitting || error?.code === "VERSION_CONFLICT"}
+          >
             {submitting && <LoaderCircle className="spin" size={17} />}
-            {submitting ? "Saving…" : "Create product"}
+            {submitting
+              ? "Saving…"
+              : editing
+                ? "Save changes"
+                : "Create product"}
           </button>
         </div>
       </form>

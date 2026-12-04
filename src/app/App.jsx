@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import {
   ArrowDownUp,
   Box,
+  Boxes,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  ClipboardPlus,
   Leaf,
   LoaderCircle,
   Package,
@@ -13,6 +15,8 @@ import {
   RefreshCw,
   Search,
   Sprout,
+  ShoppingBag,
+  Trash2,
   Truck,
   X,
 } from "lucide-react";
@@ -21,6 +25,12 @@ import { useCatalog, useDebouncedValue } from "../shared/hooks/useCatalog.js";
 import ProductForm from "../features/products/ProductForm.jsx";
 import ProductDetail from "../features/products/ProductDetail.jsx";
 import SupplierForm from "../features/suppliers/SupplierForm.jsx";
+import SupplierDetail from "../features/suppliers/SupplierDetail.jsx";
+import CatalogDeleteConfirmation from "../shared/components/CatalogDeleteConfirmation.jsx";
+import ReceivingPage from "../features/inventory/ReceivingPage.jsx";
+import InventoryPage from "../features/inventory/InventoryPage.jsx";
+import SalesPage from "../features/sales/SalesPage.jsx";
+import WastePage from "../features/waste/WastePage.jsx";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -46,9 +56,25 @@ export default function App() {
   const [dialog, setDialog] = useState(null);
   const [notification, setNotification] = useState("");
   const [statistics, setStatistics] = useState(null);
+  const [pendingStockChange, setPendingStockChange] = useState(false);
   const debouncedSearch = useDebouncedValue(searchText);
   const productsPage = section === "products";
-  const title = productsPage ? "Products" : "Suppliers";
+  const receivingPage = section === "receiving";
+  const inventoryPage = section === "inventory";
+  const salesPage = section === "sales";
+  const wastePage = section === "waste";
+  const catalogPage = productsPage || section === "suppliers";
+  const title = receivingPage
+    ? "Receive stock"
+    : salesPage
+      ? "Sales"
+      : wastePage
+        ? "Waste"
+        : inventoryPage
+          ? "Inventory"
+          : productsPage
+            ? "Products"
+            : "Suppliers";
   const { data, loading, error } = useCatalog(
     section,
     {
@@ -59,6 +85,7 @@ export default function App() {
       ...(productsPage ? { active: activeFilter } : {}),
     },
     revision,
+    catalogPage,
   );
 
   useEffect(() => {
@@ -85,7 +112,25 @@ export default function App() {
     return () => clearTimeout(timeout);
   }, [notification]);
 
+  useEffect(() => {
+    if (!pendingStockChange) return;
+    const preventUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", preventUnload);
+    return () => window.removeEventListener("beforeunload", preventUnload);
+  }, [pendingStockChange]);
+
   function navigate(nextSection) {
+    if (pendingStockChange && nextSection !== section) {
+      setNotification(
+        salesPage
+          ? "Recover the unconfirmed sale before leaving Sales."
+          : "Recover the unconfirmed disposal before leaving Waste.",
+      );
+      return;
+    }
     setSection(nextSection);
     setSearchText("");
     setActiveFilter("");
@@ -137,16 +182,58 @@ export default function App() {
           </button>
           <button
             className={
-              !productsPage ? "navigation-item selected" : "navigation-item"
+              section === "suppliers"
+                ? "navigation-item selected"
+                : "navigation-item"
             }
             onClick={() => navigate("suppliers")}
-            aria-current={!productsPage ? "page" : undefined}
+            aria-current={section === "suppliers" ? "page" : undefined}
           >
             <Truck size={19} />
             Suppliers
             {statistics && (
               <span className="nav-count">{statistics.suppliers}</span>
             )}
+          </button>
+          <button
+            className={
+              receivingPage ? "navigation-item selected" : "navigation-item"
+            }
+            onClick={() => navigate("receiving")}
+            aria-current={receivingPage ? "page" : undefined}
+          >
+            <ClipboardPlus size={19} />
+            Receive stock
+          </button>
+          <button
+            className={
+              inventoryPage ? "navigation-item selected" : "navigation-item"
+            }
+            onClick={() => navigate("inventory")}
+            aria-current={inventoryPage ? "page" : undefined}
+          >
+            <Boxes size={19} />
+            Inventory
+          </button>
+          <button
+            className={
+              salesPage ? "navigation-item selected" : "navigation-item"
+            }
+            onClick={() => navigate("sales")}
+            aria-current={salesPage ? "page" : undefined}
+          >
+            <ShoppingBag size={19} />
+            Sales
+          </button>
+          <button
+            className={
+              wastePage ? "navigation-item selected" : "navigation-item"
+            }
+            onClick={() => navigate("waste")}
+            aria-current={wastePage ? "page" : undefined}
+          >
+            <Trash2 size={19} />
+            Waste
           </button>
         </nav>
         <div className="sidebar-bottom">
@@ -180,348 +267,439 @@ export default function App() {
           <div className="page-heading">
             <div>
               <h1>
-                {productsPage ? "Product catalog" : "Your suppliers"}
+                {receivingPage
+                  ? "Receive stock"
+                  : salesPage
+                    ? "Record sales"
+                    : wastePage
+                      ? "Record waste"
+                      : inventoryPage
+                        ? "Your inventory"
+                        : productsPage
+                          ? "Product catalog"
+                          : "Your suppliers"}
                 <span className="heading-period">.</span>
               </h1>
               <p>
-                {productsPage
-                  ? "Manage product names, units and selling prices."
-                  : "Manage delivery partners and their contact details."}
+                {receivingPage
+                  ? "Record each delivery with its own quantity and expiry date."
+                  : salesPage
+                    ? "Sell eligible stock with a clear, traceable batch allocation."
+                    : wastePage
+                      ? "Record stock you disposed of and review its cost by batch."
+                      : inventoryPage
+                        ? "Inspect stock by batch and review its availability."
+                        : productsPage
+                          ? "Manage product names, units and selling prices."
+                          : "Manage delivery partners and their contact details."}
               </p>
             </div>
-            <button
-              className="button primary"
-              onClick={() =>
-                setDialog({
-                  type: productsPage ? "createProduct" : "createSupplier",
-                })
-              }
-            >
-              <Plus size={18} />
-              Add {productsPage ? "product" : "supplier"}
-            </button>
-          </div>
-          <section className="summary-grid" aria-label="Catalog overview">
-            <div className="summary-card featured">
-              <div className="summary-label">
-                <Package size={17} />
-                Total products
-              </div>
-              <div className="summary-number">
-                {statistics?.products ?? "—"}
-                <span>in your catalog</span>
-              </div>
-              <Package className="summary-art" size={80} strokeWidth={0.8} />
-            </div>
-            <div className="summary-card">
-              <div className="summary-label">
-                <CircleCheck size={17} />
-                Active products
-              </div>
-              <div className="summary-number">
-                {statistics?.activeProducts ?? "—"}
-                <span>available to use</span>
-              </div>
-            </div>
-            <div className="summary-card">
-              <div className="summary-label">
-                <Truck size={17} />
-                Supplier partners
-              </div>
-              <div className="summary-number">
-                {statistics?.suppliers ?? "—"}
-                <span>in your directory</span>
-              </div>
-            </div>
-          </section>
-          <section className="catalog-panel" aria-label={title + " catalog"}>
-            <div className="panel-heading">
-              <div className="panel-title">
-                <h2>All {section}</h2>
-                {data && (
-                  <span className="result-badge">{data.totalElements}</span>
-                )}
-              </div>
+            {catalogPage && (
               <button
-                className="text-button"
-                onClick={() => setRevision((previous) => previous + 1)}
-                disabled={loading}
+                className="button primary"
+                onClick={() =>
+                  setDialog({
+                    type: productsPage ? "createProduct" : "createSupplier",
+                  })
+                }
               >
-                <RefreshCw size={15} className={loading ? "spin" : ""} />
-                Refresh
+                <Plus size={18} />
+                Add {productsPage ? "product" : "supplier"}
               </button>
-            </div>
-            <div className="toolbar">
-              <div className="search-field">
-                <Search size={18} />
-                <input
-                  aria-label={"Search " + section}
-                  placeholder={
-                    productsPage
-                      ? "Search by product name or SKU…"
-                      : "Search suppliers…"
-                  }
-                  maxLength={100}
-                  value={searchText}
-                  onChange={(event) => {
-                    setSearchText(event.target.value);
-                    setPage(0);
-                  }}
-                />
-                {searchText && (
+            )}
+          </div>
+          {receivingPage ? (
+            <ReceivingPage
+              onReceived={() => setRevision((previous) => previous + 1)}
+            />
+          ) : salesPage ? (
+            <SalesPage onPendingChange={setPendingStockChange} />
+          ) : wastePage ? (
+            <WastePage onPendingChange={setPendingStockChange} />
+          ) : inventoryPage ? (
+            <InventoryPage />
+          ) : (
+            <>
+              <section className="summary-grid" aria-label="Catalog overview">
+                <div className="summary-card featured">
+                  <div className="summary-label">
+                    <Package size={17} />
+                    Total products
+                  </div>
+                  <div className="summary-number">
+                    {statistics?.products ?? "—"}
+                    <span>in your catalog</span>
+                  </div>
+                  <Package
+                    className="summary-art"
+                    size={80}
+                    strokeWidth={0.8}
+                  />
+                </div>
+                <div className="summary-card">
+                  <div className="summary-label">
+                    <CircleCheck size={17} />
+                    Active products
+                  </div>
+                  <div className="summary-number">
+                    {statistics?.activeProducts ?? "—"}
+                    <span>available to use</span>
+                  </div>
+                </div>
+                <div className="summary-card">
+                  <div className="summary-label">
+                    <Truck size={17} />
+                    Supplier partners
+                  </div>
+                  <div className="summary-number">
+                    {statistics?.suppliers ?? "—"}
+                    <span>in your directory</span>
+                  </div>
+                </div>
+              </section>
+              <section
+                className="catalog-panel"
+                aria-label={title + " catalog"}
+              >
+                <div className="panel-heading">
+                  <div className="panel-title">
+                    <h2>All {section}</h2>
+                    {data && (
+                      <span className="result-badge">{data.totalElements}</span>
+                    )}
+                  </div>
                   <button
-                    className="icon-button"
-                    aria-label="Clear search"
-                    onClick={() => {
-                      setSearchText("");
-                      setPage(0);
-                    }}
+                    className="text-button"
+                    onClick={() => setRevision((previous) => previous + 1)}
+                    disabled={loading}
                   >
-                    <X size={15} />
+                    <RefreshCw size={15} className={loading ? "spin" : ""} />
+                    Refresh
                   </button>
-                )}
-              </div>
-              <div className="filters">
-                {productsPage && (
-                  <div className="select-wrap">
-                    <select
-                      aria-label="Product status"
-                      value={activeFilter}
+                </div>
+                <div className="toolbar">
+                  <div className="search-field">
+                    <Search size={18} />
+                    <input
+                      aria-label={"Search " + section}
+                      placeholder={
+                        productsPage
+                          ? "Search by product name or SKU…"
+                          : "Search suppliers…"
+                      }
+                      maxLength={100}
+                      value={searchText}
                       onChange={(event) => {
-                        setActiveFilter(event.target.value);
+                        setSearchText(event.target.value);
                         setPage(0);
                       }}
-                    >
-                      <option value="">All statuses</option>
-                      <option value="true">Active</option>
-                      <option value="false">Inactive</option>
-                    </select>
-                    <ChevronDown size={14} />
+                    />
+                    {searchText && (
+                      <button
+                        className="icon-button"
+                        aria-label="Clear search"
+                        onClick={() => {
+                          setSearchText("");
+                          setPage(0);
+                        }}
+                      >
+                        <X size={15} />
+                      </button>
+                    )}
                   </div>
-                )}
-                <div className="select-wrap sort-select">
-                  <ArrowDownUp size={15} />
-                  <select
-                    aria-label="Sort catalog"
-                    value={sort}
-                    onChange={(event) => {
-                      setSort(event.target.value);
-                      setPage(0);
-                    }}
-                  >
-                    <option value="name">Name</option>
-                    {productsPage && <option value="sku">SKU</option>}
-                    <option value="createdAt">Date created</option>
-                  </select>
-                  <ChevronDown size={14} />
+                  <div className="filters">
+                    {productsPage && (
+                      <div className="select-wrap">
+                        <select
+                          aria-label="Product status"
+                          value={activeFilter}
+                          onChange={(event) => {
+                            setActiveFilter(event.target.value);
+                            setPage(0);
+                          }}
+                        >
+                          <option value="">All statuses</option>
+                          <option value="true">Active</option>
+                          <option value="false">Inactive</option>
+                        </select>
+                        <ChevronDown size={14} />
+                      </div>
+                    )}
+                    <div className="select-wrap sort-select">
+                      <ArrowDownUp size={15} />
+                      <select
+                        aria-label="Sort catalog"
+                        value={sort}
+                        onChange={(event) => {
+                          setSort(event.target.value);
+                          setPage(0);
+                        }}
+                      >
+                        <option value="name">Name</option>
+                        {productsPage && <option value="sku">SKU</option>}
+                        <option value="createdAt">Date created</option>
+                      </select>
+                      <ChevronDown size={14} />
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-            <div
-              className="table-region"
-              role="region"
-              aria-label={title + " table"}
-              tabIndex={0}
-              aria-busy={loading}
-            >
-              {loading ? (
-                <div className="table-state" role="status">
-                  <LoaderCircle className="spin" size={26} />
-                  <h3>Loading {section}</h3>
-                  <p>Getting the latest from your store.</p>
-                </div>
-              ) : error ? (
-                <div className="table-state" role="alert">
-                  <Box size={28} />
-                  <h3>We couldn’t load your {section}</h3>
-                  <p>{error.message}</p>
-                  <button
-                    className="button secondary"
-                    onClick={() => setRevision((previous) => previous + 1)}
-                  >
-                    Try again
-                  </button>
-                </div>
-              ) : records.length === 0 ? (
-                <div className="table-state">
-                  <span className="empty-icon">
-                    {productsPage ? <Package size={28} /> : <Truck size={28} />}
-                  </span>
-                  <h3>
-                    {searchText || activeFilter
-                      ? "No matches found"
-                      : "A fresh start for your catalog"}
-                  </h3>
-                  <p>
-                    {searchText || activeFilter
-                      ? "Try another search or adjust your filters."
-                      : "Add your first " +
-                        (productsPage
-                          ? "product to start organizing your stock."
-                          : "supplier to build your delivery directory.")}
-                  </p>
-                  {!searchText && !activeFilter && (
-                    <button
-                      className="button secondary"
-                      onClick={() =>
-                        setDialog({
-                          type: productsPage
-                            ? "createProduct"
-                            : "createSupplier",
-                        })
-                      }
-                    >
-                      <Plus size={16} />
-                      Add {productsPage ? "product" : "supplier"}
-                    </button>
+                <div
+                  className="table-region"
+                  role="region"
+                  aria-label={title + " table"}
+                  tabIndex={0}
+                  aria-busy={loading}
+                >
+                  {loading ? (
+                    <div className="table-state" role="status">
+                      <LoaderCircle className="spin" size={26} />
+                      <h3>Loading {section}</h3>
+                      <p>Getting the latest from your store.</p>
+                    </div>
+                  ) : error ? (
+                    <div className="table-state" role="alert">
+                      <Box size={28} />
+                      <h3>We couldn’t load your {section}</h3>
+                      <p>{error.message}</p>
+                      <button
+                        className="button secondary"
+                        onClick={() => setRevision((previous) => previous + 1)}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  ) : records.length === 0 ? (
+                    <div className="table-state">
+                      <span className="empty-icon">
+                        {productsPage ? (
+                          <Package size={28} />
+                        ) : (
+                          <Truck size={28} />
+                        )}
+                      </span>
+                      <h3>
+                        {searchText || activeFilter
+                          ? "No matches found"
+                          : "A fresh start for your catalog"}
+                      </h3>
+                      <p>
+                        {searchText || activeFilter
+                          ? "Try another search or adjust your filters."
+                          : "Add your first " +
+                            (productsPage
+                              ? "product to start organizing your stock."
+                              : "supplier to build your delivery directory.")}
+                      </p>
+                      {!searchText && !activeFilter && (
+                        <button
+                          className="button secondary"
+                          onClick={() =>
+                            setDialog({
+                              type: productsPage
+                                ? "createProduct"
+                                : "createSupplier",
+                            })
+                          }
+                        >
+                          <Plus size={16} />
+                          Add {productsPage ? "product" : "supplier"}
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>{productsPage ? "Product" : "Supplier"}</th>
+                          <th>{productsPage ? "SKU" : "Contact"}</th>
+                          <th>{productsPage ? "Unit" : "Email"}</th>
+                          <th>{productsPage ? "Selling price" : "Phone"}</th>
+                          <th>Status</th>
+                          <th>
+                            <span className="sr-only">Actions</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {records.map((record) => (
+                          <tr key={record.id}>
+                            <td>
+                              <button
+                                className="record-name"
+                                onClick={() =>
+                                  setDialog(
+                                    productsPage
+                                      ? { type: "detail", productId: record.id }
+                                      : {
+                                          type: "supplierDetail",
+                                          supplierId: record.id,
+                                        },
+                                  )
+                                }
+                              >
+                                <span
+                                  className={
+                                    "record-avatar tone-" +
+                                    (record.name.charCodeAt(0) % 4)
+                                  }
+                                >
+                                  {productsPage ? (
+                                    <Package size={20} strokeWidth={1.5} />
+                                  ) : (
+                                    record.name.slice(0, 2).toUpperCase()
+                                  )}
+                                </span>
+                                <span>{record.name}</span>
+                              </button>
+                            </td>
+                            <td>
+                              {productsPage ? (
+                                <span className="sku">{record.sku}</span>
+                              ) : (
+                                record.contactName || (
+                                  <span className="muted">—</span>
+                                )
+                              )}
+                            </td>
+                            <td>
+                              {productsPage ? (
+                                <span className="unit">{record.unit}</span>
+                              ) : record.email ? (
+                                <a
+                                  className="contact-link"
+                                  href={"mailto:" + record.email}
+                                >
+                                  {record.email}
+                                </a>
+                              ) : (
+                                <span className="muted">—</span>
+                              )}
+                            </td>
+                            <td className={productsPage ? "price" : ""}>
+                              {productsPage
+                                ? currency.format(record.sellingPrice)
+                                : record.phone || (
+                                    <span className="muted">—</span>
+                                  )}
+                            </td>
+                            <td>
+                              <Status active={record.active} />
+                            </td>
+                            <td>
+                              <button
+                                className="row-action"
+                                aria-label={"View " + record.name}
+                                onClick={() =>
+                                  setDialog(
+                                    productsPage
+                                      ? { type: "detail", productId: record.id }
+                                      : {
+                                          type: "supplierDetail",
+                                          supplierId: record.id,
+                                        },
+                                  )
+                                }
+                              >
+                                View
+                                <ChevronRight size={14} />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   )}
                 </div>
-              ) : (
-                <table>
-                  <thead>
-                    <tr>
-                      <th>{productsPage ? "Product" : "Supplier"}</th>
-                      <th>{productsPage ? "SKU" : "Contact"}</th>
-                      <th>{productsPage ? "Unit" : "Email"}</th>
-                      <th>{productsPage ? "Selling price" : "Phone"}</th>
-                      <th>Status</th>
-                      <th>
-                        <span className="sr-only">Actions</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {records.map((record) => (
-                      <tr key={record.id}>
-                        <td>
-                          <button
-                            className="record-name"
-                            onClick={() =>
-                              setDialog(
-                                productsPage
-                                  ? { type: "detail", productId: record.id }
-                                  : { type: "editSupplier", supplier: record },
-                              )
-                            }
-                          >
-                            <span
-                              className={
-                                "record-avatar tone-" +
-                                (record.name.charCodeAt(0) % 4)
-                              }
-                            >
-                              {productsPage ? (
-                                <Package size={20} strokeWidth={1.5} />
-                              ) : (
-                                record.name.slice(0, 2).toUpperCase()
-                              )}
-                            </span>
-                            <span>{record.name}</span>
-                          </button>
-                        </td>
-                        <td>
-                          {productsPage ? (
-                            <span className="sku">{record.sku}</span>
-                          ) : (
-                            record.contactName || (
-                              <span className="muted">—</span>
-                            )
-                          )}
-                        </td>
-                        <td>
-                          {productsPage ? (
-                            <span className="unit">{record.unit}</span>
-                          ) : record.email ? (
-                            <a
-                              className="contact-link"
-                              href={"mailto:" + record.email}
-                            >
-                              {record.email}
-                            </a>
-                          ) : (
-                            <span className="muted">—</span>
-                          )}
-                        </td>
-                        <td className={productsPage ? "price" : ""}>
-                          {productsPage
-                            ? currency.format(record.sellingPrice)
-                            : record.phone || <span className="muted">—</span>}
-                        </td>
-                        <td>
-                          <Status active={record.active} />
-                        </td>
-                        <td>
-                          <button
-                            className="row-action"
-                            aria-label={
-                              (productsPage ? "View " : "Edit ") + record.name
-                            }
-                            onClick={() =>
-                              setDialog(
-                                productsPage
-                                  ? { type: "detail", productId: record.id }
-                                  : { type: "editSupplier", supplier: record },
-                              )
-                            }
-                          >
-                            {productsPage ? "View" : "Edit"}
-                            <ChevronRight size={14} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-            <footer className="table-footer">
-              <span>
-                {!loading && data
-                  ? "Showing " +
-                    firstRecord +
-                    "–" +
-                    lastRecord +
-                    " of " +
-                    data.totalElements +
-                    " " +
-                    section
-                  : " "}
-              </span>
-              <div className="pagination">
-                <button
-                  className="icon-button"
-                  aria-label="Previous page"
-                  disabled={loading || page === 0}
-                  onClick={() => setPage((previous) => previous - 1)}
-                >
-                  <ChevronLeft size={17} />
-                </button>
-                <span>Page {page + 1}</span>
-                <button
-                  className="icon-button"
-                  aria-label="Next page"
-                  disabled={loading || !data || page + 1 >= data.totalPages}
-                  onClick={() => setPage((previous) => previous + 1)}
-                >
-                  <ChevronRight size={17} />
-                </button>
-              </div>
-            </footer>
-          </section>
+                <footer className="table-footer">
+                  <span>
+                    {!loading && data
+                      ? "Showing " +
+                        firstRecord +
+                        "–" +
+                        lastRecord +
+                        " of " +
+                        data.totalElements +
+                        " " +
+                        section
+                      : " "}
+                  </span>
+                  <div className="pagination">
+                    <button
+                      className="icon-button"
+                      aria-label="Previous page"
+                      disabled={loading || page === 0}
+                      onClick={() => setPage((previous) => previous - 1)}
+                    >
+                      <ChevronLeft size={17} />
+                    </button>
+                    <span>Page {page + 1}</span>
+                    <button
+                      className="icon-button"
+                      aria-label="Next page"
+                      disabled={loading || !data || page + 1 >= data.totalPages}
+                      onClick={() => setPage((previous) => previous + 1)}
+                    >
+                      <ChevronRight size={17} />
+                    </button>
+                  </div>
+                </footer>
+              </section>
+            </>
+          )}
         </main>
       </div>
-      {dialog?.type === "createProduct" && (
+      {(dialog?.type === "createProduct" || dialog?.type === "editProduct") && (
         <ProductForm
+          product={dialog.product}
           onClose={() => setDialog(null)}
           onSuccess={(product) =>
-            saved(product.name + " added to your catalog.")
+            saved(
+              product.name +
+                (dialog.type === "editProduct"
+                  ? " updated."
+                  : " added to your catalog."),
+            )
           }
+          onConflict={() => setRevision((previous) => previous + 1)}
         />
       )}
       {dialog?.type === "detail" && (
         <ProductDetail
           productId={dialog.productId}
           onClose={() => setDialog(null)}
+          onEdit={(product) => setDialog({ type: "editProduct", product })}
+          onDelete={(record) =>
+            setDialog({ type: "deleteCatalog", resource: "products", record })
+          }
+        />
+      )}
+      {dialog?.type === "supplierDetail" && (
+        <SupplierDetail
+          supplierId={dialog.supplierId}
+          onClose={() => setDialog(null)}
+          onEdit={(supplier) => setDialog({ type: "editSupplier", supplier })}
+          onDelete={(record) =>
+            setDialog({ type: "deleteCatalog", resource: "suppliers", record })
+          }
+        />
+      )}
+      {dialog?.type === "deleteCatalog" && (
+        <CatalogDeleteConfirmation
+          resource={dialog.resource}
+          record={dialog.record}
+          onClose={() => setDialog(null)}
+          onConflict={() => setRevision((previous) => previous + 1)}
+          onEdit={(record) =>
+            setDialog(
+              dialog.resource === "products"
+                ? { type: "editProduct", product: record }
+                : { type: "editSupplier", supplier: record },
+            )
+          }
+          onSuccess={(record) => {
+            setPage(0);
+            saved(record.name + " deleted.");
+          }}
         />
       )}
       {(dialog?.type === "createSupplier" ||
