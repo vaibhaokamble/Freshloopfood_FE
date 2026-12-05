@@ -6,6 +6,7 @@ import { formatAnalysisTime, riskBandLabels } from "./riskFormatters.js";
 import RiskDetail from "./RiskDetail.jsx";
 import RiskSnapshot from "./RiskSnapshot.jsx";
 import RiskTable from "./RiskTable.jsx";
+import AlertQueue from "./AlertQueue.jsx";
 import "./risk.css";
 
 export default function RiskPage() {
@@ -187,6 +188,8 @@ export default function RiskPage() {
           </div>
         )}
       </section>
+      <AlertQueue analysisRevision={reload} timezone={metadata?.timezone}
+        hasAnalysis={Boolean(metadata?.lastSuccessfulRun)} />
       {detail && <RiskDetail {...detail} onClose={() => setDetail(null)} />}
     </div>
   );
