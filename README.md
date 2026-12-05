@@ -28,6 +28,7 @@ npm.cmd run dev
 - src/features/inventory contains receiving entry/review, batch listing, batch detail/history and inventory API functions.
 - src/features/sales contains sale entry/review, immutable confirmation/detail, filtered history and sales API functions.
 - src/features/waste contains disposal entry/confirmation, cost snapshots, retry recovery, history/detail and waste API functions.
+- src/features/risk contains manual analysis, generation status, filtered snapshots and calculation details.
 - src/shared/formatters contains the common INR currency formatter.
 - src/shared/api contains the HTTP client and API error handling.
 - src/shared/hooks contains the catalog fetching and search debounce hooks.
@@ -37,6 +38,8 @@ npm.cmd run dev
 A form keeps unsaved values in React, calls its feature API function, and sends JSON through the shared HTTP client. Spring Boot validates and saves the request. The client unwraps ApiResponse.data. A successful write refreshes the catalog and counts from the server. API fieldErrors appear beside the appropriate input.
 
 ## Implemented screens
+
+Risk Review runs manual demand analysis and shows the last successful immutable generation. Product/band filters and pagination use the backend. Details explain observed days, historical sales, cumulative FEFO allocations, surplus, band and estimated retail exposure using captured inputs. No complete history is unavailable rather than zero; zero recent sales and low confidence have explicit explanations. Failed/latest attempts and stale snapshots remain distinct, and a failed run preserves published rows. Stockouts/promotions are not corrected by this baseline. Risk percentages retain six-decimal display precision near band boundaries. UUIDs remain internal. Backend V008 is required. Alert acknowledgments/resolution, automatic scheduling and dashboard are not included in this increment.
 
 Waste records confirmed physical disposal from a chosen product/batch. All products are available, including inactive ones; positive stock may be blocked or expired. Quantity cannot exceed physical balance, OTHER requires a note, and EXPIRED becomes available once expiry is reached. Review explicitly confirms actual disposal. The server captures cost and product/batch facts, and the result links to disposal detail and batch ledger. History includes actor, cost basis, product/date filters and pagination. Leave both dates blank for the rolling server-local default range; applied explicit dates remain fixed. UUIDs stay internal. Network uncertainty freezes the same request/key until Retry same disposal recovers it; App guards navigation and browser unload. Forcing reload discards memory-only retry state. Backend V007 is required.
 
@@ -71,6 +74,8 @@ The output is dist. The development proxy belongs to Vite's development server. 
 The visual design uses charcoal navigation (#292625), ivory surfaces (#fffdfa), copper actions (#a54d31) and warm taupe secondary text (#71645b). Shared CSS variables in src/styles.css define the palette for buttons, focus rings, statuses, tables, forms and notifications. Typography uses DM Sans and Bricolage Grotesque, loaded from Google Fonts with local sans-serif fallbacks.
 
 ## Browser verification
+
+Risk Review passed connected browser verification on 5 December 2026 after all 83 backend tests, three frontend formatter tests and the production build passed. Checks covered never-run/manual analysis, exact 24/36 allocation detail, blocked/missing-history/zero-sales states, a deliberately failed generation retaining prior snapshots, stale price change and refreshed 560/840 exposures, product/band/empty filters, hidden UUIDs, persisted reload and 360/768/1280 layouts without horizontal document overflow. Final API checks confirmed calculations and unchanged reconciled stock. Temporary services were stopped; development data was untouched. Alert review, scheduling, dashboard, security and load/component tests remain outside this increment.
 
 Waste verification passed on 4 December 2026 after all 54 backend tests (14 Waste tests) and the frontend production build passed. Browser checks covered two-from-five disposal at 22.00 cost (44.00 total), OTHER-note validation, expired/blocked/inactive stock, deliberate loss of a committed response, same-key recovery and navigation guard, saved detail/ledger links, history product/date/empty states and actor labels, hidden UUIDs and persistence after reload. Three waste events reconciled costs and movement links with balances 3/2/4. Entry/history/detail layouts were inspected at 360, 768 and 1280 pixels without horizontal document overflow. Review gaps in saved links, actor display and rolling default dates were fixed and re-reviewed. Midnight behavior is covered in backend tests and request defaults; the browser was not held open over real midnight. Automated React component/load tests and authentication remain pending.
 

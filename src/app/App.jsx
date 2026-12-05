@@ -3,6 +3,7 @@ import {
   ArrowDownUp,
   Box,
   Boxes,
+  ChartNoAxesCombined,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -31,6 +32,7 @@ import ReceivingPage from "../features/inventory/ReceivingPage.jsx";
 import InventoryPage from "../features/inventory/InventoryPage.jsx";
 import SalesPage from "../features/sales/SalesPage.jsx";
 import WastePage from "../features/waste/WastePage.jsx";
+import RiskPage from "../features/risk/RiskPage.jsx";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -63,6 +65,7 @@ export default function App() {
   const inventoryPage = section === "inventory";
   const salesPage = section === "sales";
   const wastePage = section === "waste";
+  const riskPage = section === "risk";
   const catalogPage = productsPage || section === "suppliers";
   const title = receivingPage
     ? "Receive stock"
@@ -74,7 +77,9 @@ export default function App() {
           ? "Inventory"
           : productsPage
             ? "Products"
-            : "Suppliers";
+            : riskPage
+              ? "Risk review"
+              : "Suppliers";
   const { data, loading, error } = useCatalog(
     section,
     {
@@ -226,6 +231,14 @@ export default function App() {
             Sales
           </button>
           <button
+            className={riskPage ? "navigation-item selected" : "navigation-item"}
+            onClick={() => navigate("risk")}
+            aria-current={riskPage ? "page" : undefined}
+          >
+            <ChartNoAxesCombined size={19} />
+            Risk review
+          </button>
+          <button
             className={
               wastePage ? "navigation-item selected" : "navigation-item"
             }
@@ -277,7 +290,9 @@ export default function App() {
                         ? "Your inventory"
                         : productsPage
                           ? "Product catalog"
-                          : "Your suppliers"}
+                          : riskPage
+                            ? "Risk review"
+                            : "Your suppliers"}
                 <span className="heading-period">.</span>
               </h1>
               <p>
@@ -291,7 +306,9 @@ export default function App() {
                         ? "Inspect stock by batch and review its availability."
                         : productsPage
                           ? "Manage product names, units and selling prices."
-                          : "Manage delivery partners and their contact details."}
+                          : riskPage
+                            ? "Review expiry and potential surplus using recent sales and captured stock."
+                            : "Manage delivery partners and their contact details."}
               </p>
             </div>
             {catalogPage && (
@@ -308,7 +325,9 @@ export default function App() {
               </button>
             )}
           </div>
-          {receivingPage ? (
+          {riskPage ? (
+            <RiskPage />
+          ) : receivingPage ? (
             <ReceivingPage
               onReceived={() => setRevision((previous) => previous + 1)}
             />

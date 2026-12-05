@@ -1,0 +1,139 @@
+.risk-page {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.risk-page > section {
+  min-width: 0;
+}
+
+.risk-snapshot .risk-snapshot-heading {
+  flex-wrap: wrap;
+  gap: 14px;
+  background: var(--surface-hover);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.risk-snapshot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.risk-snapshot-actions .text-button {
+  padding-left: 0;
+}
+
+.risk-snapshot-body {
+  padding: 18px 25px;
+}
+
+.risk-snapshot-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 35px;
+  margin: 0;
+}
+
+.risk-snapshot-facts dt {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.risk-snapshot-facts dd {
+  margin: 5px 0 0;
+  font-weight: 650;
+  font-size: 13px;
+}
+
+.risk-notice,
+.risk-snapshot-body .error-notice {
+  margin: 14px 0 0;
+}
+
+.risk-notice {
+  padding: 10px 12px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.risk-notice:first-child {
+  margin-top: 0;
+}
+
+.risk-filters label:first-child {
+  width: min(265px, 100%);
+}
+
+.risk-page-message {
+  margin: 0 25px 14px;
+  font-size: 12px;
+}
+
+.risk-page td strong {
+  color: var(--text-primary);
+}
+
+.risk-page .risk-band {
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-weight: 650;
+}
+
+.risk-page .risk-band[data-band="MEDIUM"],
+.risk-page .risk-band[data-band="HIGH"] {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.risk-page .risk-band[data-band="CRITICAL"] {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.risk-calculation {
+  margin-top: 24px;
+}
+
+.risk-calculation h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.risk-calculation p,
+.risk-calculation li {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.risk-calculation ul {
+  padding-inline-start: 19px;
+}
+
+.risk-calculation .risk-detail-list {
+  margin-top: 0;
+}
+
+.risk-calculation .risk-detail-list > div {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  padding: 11px 0;
+}
+
+.risk-calculation dd {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .risk-snapshot-body {
+    padding-inline: 16px;
+  }
+
+  .risk-page-message {
+    margin-inline: 16px;
+  }
+}
