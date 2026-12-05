@@ -33,6 +33,7 @@ import InventoryPage from "../features/inventory/InventoryPage.jsx";
 import SalesPage from "../features/sales/SalesPage.jsx";
 import WastePage from "../features/waste/WastePage.jsx";
 import RiskPage from "../features/risk/RiskPage.jsx";
+import DashboardPage from "../features/dashboard/DashboardPage.jsx";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -49,7 +50,7 @@ function Status({ active }) {
 }
 
 export default function App() {
-  const [section, setSection] = useState("products");
+  const [section, setSection] = useState("dashboard");
   const [searchText, setSearchText] = useState("");
   const [activeFilter, setActiveFilter] = useState("");
   const [sort, setSort] = useState("name");
@@ -66,8 +67,11 @@ export default function App() {
   const salesPage = section === "sales";
   const wastePage = section === "waste";
   const riskPage = section === "risk";
+  const dashboardPage = section === "dashboard";
   const catalogPage = productsPage || section === "suppliers";
-  const title = receivingPage
+  const title = dashboardPage
+    ? "Dashboard"
+    : receivingPage
     ? "Receive stock"
     : salesPage
       ? "Sales"
@@ -172,6 +176,10 @@ export default function App() {
         </a>
         <div className="workspace-label">STORE WORKSPACE</div>
         <nav aria-label="Main navigation">
+          <button className={dashboardPage ? "navigation-item selected" : "navigation-item"}
+            onClick={() => navigate("dashboard")} aria-current={dashboardPage ? "page" : undefined}>
+            <ChartNoAxesCombined size={19} /> Dashboard
+          </button>
           <button
             className={
               productsPage ? "navigation-item selected" : "navigation-item"
@@ -280,7 +288,9 @@ export default function App() {
           <div className="page-heading">
             <div>
               <h1>
-                {receivingPage
+                {dashboardPage
+                  ? "What needs attention today"
+                  : receivingPage
                   ? "Receive stock"
                   : salesPage
                     ? "Record sales"
@@ -296,7 +306,9 @@ export default function App() {
                 <span className="heading-period">.</span>
               </h1>
               <p>
-                {receivingPage
+                {dashboardPage
+                  ? "Live stock, recorded transactions and the latest risk estimate."
+                  : receivingPage
                   ? "Record each delivery with its own quantity and expiry date."
                   : salesPage
                     ? "Sell eligible stock with a clear, traceable batch allocation."
@@ -325,7 +337,9 @@ export default function App() {
               </button>
             )}
           </div>
-          {riskPage ? (
+          {dashboardPage ? (
+            <DashboardPage onNavigate={navigate} />
+          ) : riskPage ? (
             <RiskPage />
           ) : receivingPage ? (
             <ReceivingPage

@@ -1,0 +1,48 @@
+.dashboard-page { display: grid; gap: 32px; min-width: 0; }
+.dashboard-intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.dashboard-overline, .dashboard-section-heading span { color: var(--accent); font-size: 12px; font-weight: 600; }
+.dashboard-intro p { margin: 8px 0 0; color: var(--text-secondary); font-size: 13px; }
+.dashboard-intro-actions { display: flex; align-items: center; gap: 16px; color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.dashboard-stock { display: grid; grid-template-columns: minmax(280px, 1.1fr) minmax(320px, 1fr); border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.dashboard-attention { display: grid; align-content: start; justify-items: start; padding: 28px 32px; color: #f9eee4; background: #342b28; }
+.dashboard-attention-heading { display: flex; align-items: center; justify-content: space-between; width: 100%; color: #e6c8b2; font-size: 12px; }
+.dashboard-attention-count { display: flex; align-items: end; gap: 16px; margin-top: 24px; }
+.dashboard-attention-count strong { color: #e6c8b2; font: 500 clamp(64px, 8vw, 92px)/.82 "Bricolage Grotesque", sans-serif; font-variant-numeric: tabular-nums; }
+.dashboard-attention-count div { display: grid; gap: 2px; padding-bottom: 4px; font-size: 16px; }
+.dashboard-attention-count b { font-weight: 500; color: #e6c8b2; }
+.dashboard-attention p { margin: 20px 0 24px; color: #d7c7bc; font-size: 12px; line-height: 1.5; }
+.dashboard-attention button { display: inline-flex; align-items: center; gap: 8px; padding: 0 0 4px; color: #f9eee4; background: none; border: 0; border-bottom: 1px solid #b69680; font-size: 12px; font-weight: 600; }
+.dashboard-attention button:hover { color: #e6c8b2; }
+.dashboard-stock-ledger { padding: 16px 28px; }
+.dashboard-ledger-heading { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0 20px; color: var(--text-primary); font-size: 14px; font-weight: 600; }
+.dashboard-ledger-heading span { color: var(--text-secondary); font-size: 11px; font-weight: 400; }
+.dashboard-ledger-row { display: grid; grid-template-columns: 24px 1fr auto 16px; align-items: center; width: 100%; gap: 16px; padding: 16px 0; border: 0; border-top: 1px solid var(--border-subtle); background: none; text-align: left; }
+.dashboard-ledger-row > svg { color: var(--text-secondary); }
+.dashboard-ledger-row span { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.dashboard-ledger-row small { color: var(--text-secondary); font-size: 11px; font-weight: 400; }
+.dashboard-ledger-row strong { font: 500 28px/1 "Bricolage Grotesque", sans-serif; font-variant-numeric: tabular-nums; }
+.dashboard-ledger-row:hover span, .dashboard-ledger-row:hover > svg:last-child { color: var(--accent); }
+.dashboard-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 24px; }
+.dashboard-lower > section { min-width: 0; border-top: 1px solid var(--border-strong); }
+.dashboard-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; padding: 24px 0 16px; }
+.dashboard-section-heading h2 { margin: 4px 0 0; font: 500 21px/1.2 "Bricolage Grotesque", sans-serif; }
+.dashboard-section-heading p { margin: 0; color: var(--text-secondary); font-size: 11px; }
+.dashboard-value-ledger { border-top: 1px solid var(--border); }
+.dashboard-value-ledger button { display: grid; grid-template-columns: minmax(0,1fr) auto 16px; align-items: center; width: 100%; gap: 16px; padding: 20px 0; border: 0; border-bottom: 1px solid var(--border); background: none; text-align: left; }
+.dashboard-value-ledger button > span { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.dashboard-value-ledger small { color: var(--text-secondary); font-size: 11px; font-weight: 400; line-height: 1.4; }
+.dashboard-value-ledger strong { font: 500 21px/1.2 "Bricolage Grotesque", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dashboard-value-ledger svg { color: var(--text-secondary); }
+.dashboard-value-ledger button:hover > span, .dashboard-value-ledger button:hover svg { color: var(--accent); }
+.dashboard-dates { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding-top: 20px; }
+.dashboard-dates label { display: grid; gap: 8px; color: var(--text-secondary); font-size: 11px; font-weight: 600; }
+.dashboard-dates input { min-height: 38px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.dashboard-dates .button { min-height: 38px; }
+.dashboard-forecast-body { display: grid; justify-items: start; gap: 16px; padding: 20px 0; border-top: 1px solid var(--border); }
+.dashboard-forecast-body > strong { font: 500 clamp(30px,3vw,40px)/1 "Bricolage Grotesque", sans-serif; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dashboard-forecast-body p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.dashboard-status { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border-left: 2px solid var(--accent); background: var(--accent-soft); color: var(--accent-hover); font-size: 12px; line-height: 1.45; }
+.dashboard-report-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 0 0 4px; color: var(--accent); background: none; border: 0; border-bottom: 1px solid var(--accent-border); font-size: 12px; font-weight: 600; }
+.dashboard-report-link:hover { color: var(--accent-hover); }
+@media (max-width: 1050px) { .dashboard-stock, .dashboard-lower { grid-template-columns: 1fr; } }
+@media (max-width: 650px) { .dashboard-page { gap: 24px; } .dashboard-intro { display: grid; } .dashboard-intro-actions { justify-content: space-between; } .dashboard-stock { grid-template-columns: minmax(0,1fr); } .dashboard-attention { padding: 24px; } .dashboard-stock-ledger { padding: 12px 24px; } .dashboard-section-heading p { display: none; } .dashboard-value-ledger button { grid-template-columns: minmax(0,1fr) auto; } .dashboard-value-ledger svg { display: none; } .dashboard-value-ledger strong { font-size: 18px; } }

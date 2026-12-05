@@ -1,6 +1,6 @@
 # FreshLoop frontend
 
-React JavaScript and Vite provide catalog, receiving, inventory and sales screens connected to the Spring Boot API and PostgreSQL records.
+React JavaScript and Vite provide dashboard, catalog, receiving, inventory, sales, waste and risk review screens connected to the Spring Boot API and PostgreSQL records.
 
 ## Start locally
 
@@ -29,6 +29,7 @@ npm.cmd run dev
 - src/features/sales contains sale entry/review, immutable confirmation/detail, filtered history and sales API functions.
 - src/features/waste contains disposal entry/confirmation, cost snapshots, retry recovery, history/detail and waste API functions.
 - src/features/risk contains manual analysis, generation status, filtered snapshots and calculation details.
+- src/features/dashboard contains the store overview and dashboard API function.
 - src/shared/formatters contains the common INR currency formatter.
 - src/shared/api contains the HTTP client and API error handling.
 - src/shared/hooks contains the catalog fetching and search debounce hooks.
@@ -39,11 +40,13 @@ A form keeps unsaved values in React, calls its feature API function, and sends 
 
 ## Implemented screens
 
+Dashboard opens first and reads `GET /api/v1/dashboard`. Its near-expiry stock area links to inventory; compact alert, batch and product rows link to their owning screens. Saved sales and waste costs are shown separately from the latest estimated retail exposure. The waste range can be changed with inclusive dates. Missing or stale analysis is explained in place. The layout follows a FreshLoop-specific unslop pass: one stock decision focal area, quiet operational rows and ledger-style money values, using charcoal, ivory, copper and taupe. V010 is required for the scheduled trigger. On 5 December 2026, the backend disposable PostgreSQL suite passed 88 tests, the frontend production build and three risk formatter tests passed. Isolated HTTP/browser QA showed one near-expiry batch and alert, ₹60.00 sales, ₹22.00 waste, a prior-day waste filter of ₹0.00 and reset to ₹22.00; alert/inventory links worked and page widths fit 360/768/1280 pixels.
+
 Alert review verification on 5 December 2026: the backend's disposable PostgreSQL suite passed 86 tests, and this frontend passed its production build plus three risk formatter tests. Connected browser checks showed synthetic near-expiry/blocked alerts, acknowledgment, note-based resolution, immutable review history, state filtering, hidden UUIDs and no document overflow at 360/768/1280 pixels. Temporary QA services were stopped; development data was untouched.
 
 Risk Review runs manual demand analysis and shows the last successful immutable generation. Product/band filters and pagination use the backend. Details explain observed days, historical sales, cumulative FEFO allocations, surplus, band and estimated retail exposure using captured inputs. No complete history is unavailable rather than zero; zero recent sales and low confidence have explicit explanations. Failed/latest attempts and stale snapshots remain distinct, and a failed run preserves published rows. Stockouts/promotions are not corrected by this baseline. Risk percentages retain six-decimal display precision near band boundaries. UUIDs remain internal. Backend V008 is required.
 
-The Alert queue below the estimates shows episodes from the latest successful analysis. Filter by condition type or review state, include past episodes, and open a batch alert to see its detection/review history. Acknowledge or resolve with a required note; a conflict reloads the latest alert before another decision. A resolved condition remains resolved until it clears and later recurs as a new episode. Review does not change stock or price. UUIDs stay internal, including in the detail drawer. Backend V009 is required. Automatic scheduling and the dashboard remain later work.
+The Alert queue below the estimates shows episodes from the latest successful analysis. Filter by condition type or review state, include past episodes, and open a batch alert to see its detection/review history. Acknowledge or resolve with a required note; a conflict reloads the latest alert before another decision. A resolved condition remains resolved until it clears and later recurs as a new episode. Review does not change stock or price. UUIDs stay internal, including in the detail drawer. Backend V009 is required. Daily scheduling and the dashboard are described above.
 
 Waste records confirmed physical disposal from a chosen product/batch. All products are available, including inactive ones; positive stock may be blocked or expired. Quantity cannot exceed physical balance, OTHER requires a note, and EXPIRED becomes available once expiry is reached. Review explicitly confirms actual disposal. The server captures cost and product/batch facts, and the result links to disposal detail and batch ledger. History includes actor, cost basis, product/date filters and pagination. Leave both dates blank for the rolling server-local default range; applied explicit dates remain fixed. UUIDs stay internal. Network uncertainty freezes the same request/key until Retry same disposal recovers it; App guards navigation and browser unload. Forcing reload discards memory-only retry state. Backend V007 is required.
 
