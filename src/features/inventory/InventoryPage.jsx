@@ -4,7 +4,7 @@ import { loadCatalogOptions } from "./inventoryApi.js";
 import BatchList from "./BatchList.jsx";
 import BatchDetail from "./BatchDetail.jsx";
 
-export default function InventoryPage() {
+export default function InventoryPage({ canManage = true }) {
   const [products, setProducts] = useState(null);
   const [error, setError] = useState(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -48,8 +48,9 @@ export default function InventoryPage() {
         <div>
           <strong>Physical stock and eligibility, side by side.</strong>
           <p>
-            A blocked or expired batch stays in your inventory. Open a batch to
-            inspect its stock history or review availability with a reason.
+            {canManage
+              ? "A blocked or expired batch stays in your inventory. Open a batch to inspect its stock history or review availability with a reason."
+              : "A blocked or expired batch stays visible. Open a batch to check its physical stock and sale eligibility."}
           </p>
         </div>
       </div>
@@ -62,6 +63,7 @@ export default function InventoryPage() {
       {selectedBatchId && (
         <BatchDetail
           batchId={selectedBatchId}
+          canManage={canManage}
           onClose={() => setSelectedBatchId(null)}
           onChanged={() => setRevision((value) => value + 1)}
         />

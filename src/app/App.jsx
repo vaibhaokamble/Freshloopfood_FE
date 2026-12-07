@@ -34,6 +34,11 @@ import SalesPage from "../features/sales/SalesPage.jsx";
 import WastePage from "../features/waste/WastePage.jsx";
 import RiskPage from "../features/risk/RiskPage.jsx";
 import DashboardPage from "../features/dashboard/DashboardPage.jsx";
+import SignInPage from "../features/auth/SignInPage.jsx";
+import SignUpPage from "../features/auth/SignUpPage.jsx";
+import EmailVerificationPage from "../features/auth/EmailVerificationPage.jsx";
+import PasswordResetPage from "../features/auth/PasswordResetPage.jsx";
+import { currentUser, signOut } from "../features/auth/authApi.js";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -49,15 +54,67 @@ function Status({ active }) {
   );
 }
 
+function pendingVerificationEmail() {
+  try { return sessionStorage.getItem("freshloop:verification-email") || ""; }
+  catch { return ""; }
+}
+
 export default function App() {
-  const [section, setSection] = useState("dashboard");
+  const [user, setUser] = useState(null);
+  const [checking, setChecking] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [authNotice, setAuthNotice] = useState("");
+  const [verificationEmail, setVerificationEmail] = useState(pendingVerificationEmail);
+  const [authenticationView, setAuthenticationView] = useState(() => pendingVerificationEmail() ? "verifyEmail" : "signIn");
+
+  function rememberVerification(email) {
+    setVerificationEmail(email);
+    try {
+      if (email) sessionStorage.setItem("freshloop:verification-email", email);
+      else sessionStorage.removeItem("freshloop:verification-email");
+    } catch { /* Verification also works when browser storage is unavailable. */ }
+  }
+
+  useEffect(() => {
+    currentUser(AbortSignal.timeout(5000)).then(setUser).catch(() => setUser(null)).finally(() => setChecking(false));
+    const expire = () => { setUser(null); setSessionExpired(true); };
+    window.addEventListener("freshloop:session-expired", expire);
+    return () => window.removeEventListener("freshloop:session-expired", expire);
+  }, []);
+
+  if (checking) return <div className="sign-in-loading" role="status">Opening FreshLoop…</div>;
+  if (!user && authenticationView === "signUp") return <SignUpPage
+    onSignedUp={({ email }) => { rememberVerification(email); setSessionExpired(false); setAuthenticationView("verifyEmail"); }}
+    onSignIn={() => setAuthenticationView("signIn")} />;
+  if (!user && authenticationView === "verifyEmail") return <EmailVerificationPage
+    email={verificationEmail}
+    onCodeSent={rememberVerification}
+    onVerified={() => { rememberVerification(""); setAuthenticationView("signIn"); }}
+    onBack={() => { rememberVerification(""); setAuthenticationView("signIn"); }} />;
+  if (!user && authenticationView === "passwordReset") return <PasswordResetPage
+    onComplete={message => { rememberVerification(""); setSessionExpired(false); setAuthNotice(message); setAuthenticationView("signIn"); }}
+    onBack={() => setAuthenticationView("signIn")} />;
+  if (!user) return <SignInPage
+    onSignedIn={signedIn => { setUser(signedIn); setSessionExpired(false); setAuthNotice(""); }}
+    notice={authNotice}
+    onForgotPassword={() => { rememberVerification(""); setAuthNotice(""); setAuthenticationView("passwordReset"); }}
+    onCreateStore={() => setAuthenticationView("signUp")}
+    onVerifyEmail={() => { rememberVerification(""); setAuthenticationView("verifyEmail"); }}
+    sessionExpired={sessionExpired} />;
+  return <Workspace user={user} onLogout={async () => { await signOut(); setUser(null); }} />;
+}
+
+function Workspace({ user, onLogout }) {
+  const isAdmin = user.role === "ADMIN";
+  const isClerk = user.role === "CLERK";
+  const [section, setSection] = useState(isClerk ? "sales" : "dashboard");
   const [searchText, setSearchText] = useState("");
   const [activeFilter, setActiveFilter] = useState("");
   const [sort, setSort] = useState("name");
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
   const [dialog, setDialog] = useState(null);
-  const [notification, setNotification] = useState("");
+  const [notification, setNotification] = useState(null);
   const [statistics, setStatistics] = useState(null);
   const [pendingStockChange, setPendingStockChange] = useState(false);
   const debouncedSearch = useDebouncedValue(searchText);
@@ -102,22 +159,22 @@ export default function App() {
     Promise.all([
       listRecords("products", { size: 1 }, controller.signal),
       listRecords("products", { size: 1, active: true }, controller.signal),
-      listRecords("suppliers", { size: 1 }, controller.signal),
+      ...(isClerk ? [] : [listRecords("suppliers", { size: 1 }, controller.signal)]),
     ])
       .then(([products, activeProducts, suppliers]) =>
         setStatistics({
           products: products.totalElements,
           activeProducts: activeProducts.totalElements,
-          suppliers: suppliers.totalElements,
+          suppliers: suppliers?.totalElements,
         }),
       )
       .catch(() => setStatistics(null));
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, isClerk]);
 
   useEffect(() => {
     if (!notification) return;
-    const timeout = setTimeout(() => setNotification(""), 6000);
+    const timeout = setTimeout(() => setNotification(null), 6000);
     return () => clearTimeout(timeout);
   }, [notification]);
 
@@ -132,12 +189,14 @@ export default function App() {
   }, [pendingStockChange]);
 
   function navigate(nextSection) {
+    if (isClerk && !["products", "inventory", "sales"].includes(nextSection)) return;
     if (pendingStockChange && nextSection !== section) {
-      setNotification(
-        salesPage
+      setNotification({
+        kind: "warning",
+        message: salesPage
           ? "Recover the unconfirmed sale before leaving Sales."
           : "Recover the unconfirmed disposal before leaving Waste.",
-      );
+      });
       return;
     }
     setSection(nextSection);
@@ -148,8 +207,17 @@ export default function App() {
   }
   function saved(message) {
     setDialog(null);
-    setNotification(message);
+    setNotification({ kind: "success", message });
     setRevision((previous) => previous + 1);
+  }
+  function requestSignOut() {
+    if (pendingStockChange) {
+      setNotification({ kind: "warning", message: salesPage
+        ? "Recover the unconfirmed sale before signing out."
+        : "Recover the unconfirmed disposal before signing out." });
+      return;
+    }
+    onLogout().catch((error) => setNotification({ kind: "warning", message: error.message }));
   }
   const records = data?.items || [];
   const firstRecord = data?.totalElements ? data.page * data.size + 1 : 0;
@@ -176,10 +244,10 @@ export default function App() {
         </a>
         <div className="workspace-label">STORE WORKSPACE</div>
         <nav aria-label="Main navigation">
-          <button className={dashboardPage ? "navigation-item selected" : "navigation-item"}
+          {!isClerk && <button className={dashboardPage ? "navigation-item selected" : "navigation-item"}
             onClick={() => navigate("dashboard")} aria-current={dashboardPage ? "page" : undefined}>
             <ChartNoAxesCombined size={19} /> Dashboard
-          </button>
+          </button>}
           <button
             className={
               productsPage ? "navigation-item selected" : "navigation-item"
@@ -193,7 +261,7 @@ export default function App() {
               <span className="nav-count">{statistics.products}</span>
             )}
           </button>
-          <button
+          {!isClerk && <button
             className={
               section === "suppliers"
                 ? "navigation-item selected"
@@ -207,8 +275,8 @@ export default function App() {
             {statistics && (
               <span className="nav-count">{statistics.suppliers}</span>
             )}
-          </button>
-          <button
+          </button>}
+          {!isClerk && <button
             className={
               receivingPage ? "navigation-item selected" : "navigation-item"
             }
@@ -217,7 +285,7 @@ export default function App() {
           >
             <ClipboardPlus size={19} />
             Receive stock
-          </button>
+          </button>}
           <button
             className={
               inventoryPage ? "navigation-item selected" : "navigation-item"
@@ -238,15 +306,15 @@ export default function App() {
             <ShoppingBag size={19} />
             Sales
           </button>
-          <button
+          {!isClerk && <button
             className={riskPage ? "navigation-item selected" : "navigation-item"}
             onClick={() => navigate("risk")}
             aria-current={riskPage ? "page" : undefined}
           >
             <ChartNoAxesCombined size={19} />
             Risk review
-          </button>
-          <button
+          </button>}
+          {!isClerk && <button
             className={
               wastePage ? "navigation-item selected" : "navigation-item"
             }
@@ -255,15 +323,15 @@ export default function App() {
           >
             <Trash2 size={19} />
             Waste
-          </button>
+          </button>}
         </nav>
         <div className="sidebar-bottom">
           <div className="store-avatar">
             <Leaf size={20} />
           </div>
           <div>
-            <strong>FreshLoop workspace</strong>
-            <span>Local development</span>
+            <strong>{user.store.name}</strong>
+            <span>{user.username} · {user.role.toLowerCase()}</span>
           </div>
         </div>
       </aside>
@@ -275,6 +343,7 @@ export default function App() {
           </div>
           <div className="topbar-right">
             <span className="development-tag">Development</span>
+            <button type="button" className="text-button" onClick={requestSignOut}>Sign out</button>
             <span className="date">
               {new Intl.DateTimeFormat("en-IN", {
                 day: "numeric",
@@ -323,7 +392,7 @@ export default function App() {
                             : "Manage delivery partners and their contact details."}
               </p>
             </div>
-            {catalogPage && (
+            {catalogPage && isAdmin && (
               <button
                 className="button primary"
                 onClick={() =>
@@ -350,7 +419,7 @@ export default function App() {
           ) : wastePage ? (
             <WastePage onPendingChange={setPendingStockChange} />
           ) : inventoryPage ? (
-            <InventoryPage />
+            <InventoryPage canManage={!isClerk} />
           ) : (
             <>
               <section className="summary-grid" aria-label="Catalog overview">
@@ -523,7 +592,7 @@ export default function App() {
                               ? "product to start organizing your stock."
                               : "supplier to build your delivery directory.")}
                       </p>
-                      {!searchText && !activeFilter && (
+                      {isAdmin && !searchText && !activeFilter && (
                         <button
                           className="button secondary"
                           onClick={() =>
@@ -700,20 +769,20 @@ export default function App() {
         <ProductDetail
           productId={dialog.productId}
           onClose={() => setDialog(null)}
-          onEdit={(product) => setDialog({ type: "editProduct", product })}
-          onDelete={(record) =>
+          onEdit={isAdmin ? (product) => setDialog({ type: "editProduct", product }) : null}
+          onDelete={isAdmin ? (record) =>
             setDialog({ type: "deleteCatalog", resource: "products", record })
-          }
+          : null}
         />
       )}
       {dialog?.type === "supplierDetail" && (
         <SupplierDetail
           supplierId={dialog.supplierId}
           onClose={() => setDialog(null)}
-          onEdit={(supplier) => setDialog({ type: "editSupplier", supplier })}
-          onDelete={(record) =>
+          onEdit={isAdmin ? (supplier) => setDialog({ type: "editSupplier", supplier }) : null}
+          onDelete={isAdmin ? (record) =>
             setDialog({ type: "deleteCatalog", resource: "suppliers", record })
-          }
+          : null}
         />
       )}
       {dialog?.type === "deleteCatalog" && (
@@ -752,13 +821,13 @@ export default function App() {
         />
       )}
       {notification && (
-        <div className="toast" role="status">
+        <div className="toast" role={notification.kind === "warning" ? "alert" : "status"}>
           <CircleCheck size={19} />
-          <span>{notification}</span>
+          <span>{notification.message}</span>
           <button
             className="icon-button"
             aria-label="Dismiss notification"
-            onClick={() => setNotification("")}
+            onClick={() => setNotification(null)}
           >
             <X size={16} />
           </button>

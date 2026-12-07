@@ -17,7 +17,7 @@ const movementLabels = {
   WASTE: "Stock disposed",
 };
 
-export default function BatchDetail({ batchId, onClose, onChanged }) {
+export default function BatchDetail({ batchId, onClose, onChanged, canManage = true }) {
   const [batch, setBatch] = useState(null);
   const [error, setError] = useState(null);
   const [page, setPage] = useState(0);
@@ -30,6 +30,7 @@ export default function BatchDetail({ batchId, onClose, onChanged }) {
     "batches/" + batchId + "/movements",
     { page, size: 10 },
     revision,
+    canManage,
   );
   useEffect(() => {
     const controller = new AbortController();
@@ -59,7 +60,7 @@ export default function BatchDetail({ batchId, onClose, onChanged }) {
       eyebrow="INVENTORY"
       busy={updatingStatus || reloading}
       title={batch?.batchCode || "Batch details"}
-      description="Delivery facts, physical balance and stock movement history."
+      description={canManage ? "Delivery facts, physical balance and stock movement history." : "Delivery facts and physical balance."}
       onClose={onClose}
     >
       {error && (
@@ -106,10 +107,10 @@ export default function BatchDetail({ batchId, onClose, onChanged }) {
               <dt>Expires</dt>
               <dd>{formatBusinessDate(batch.expiresOn)}</dd>
             </div>
-            <div>
+            {batch.unitCost !== null && <div>
               <dt>Unit cost</dt>
               <dd>{formatCurrency(batch.unitCost)}</dd>
-            </div>
+            </div>}
             <div>
               <dt>Review status</dt>
               <dd>{batch.status === "BLOCKED" ? "Blocked" : "Active"}</dd>
@@ -119,7 +120,7 @@ export default function BatchDetail({ batchId, onClose, onChanged }) {
               <dd>{formatEligibility(batch.eligibility)}</dd>
             </div>
           </dl>
-          <BatchStatusForm
+          {canManage && <BatchStatusForm
             key={batch.version + "-" + formGeneration}
             batch={batch}
             reloading={reloading}
@@ -137,13 +138,13 @@ export default function BatchDetail({ batchId, onClose, onChanged }) {
               setPage(0);
               onChanged?.();
             }}
-          />
-          <BatchStatusHistory
+          />}
+          {canManage && <BatchStatusHistory
             key={revision}
             batchId={batchId}
             revision={revision}
-          />
-          <h3 className="movement-heading">Stock history</h3>
+          />}
+          {canManage && <><h3 className="movement-heading">Stock history</h3>
           {movements.loading ? (
             <p role="status">Loading history…</p>
           ) : movements.error ? (
@@ -200,7 +201,7 @@ export default function BatchDetail({ batchId, onClose, onChanged }) {
                 </div>
               )}
             </>
-          )}
+          )}</>}
         </>
       )}
     </Modal>

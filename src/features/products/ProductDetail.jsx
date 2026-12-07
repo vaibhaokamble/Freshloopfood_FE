@@ -61,7 +61,7 @@ export default function ProductDetail({
               </dd>
             </div>
           </dl>
-          <div className="form-actions">
+          {onEdit && <div className="form-actions">
             <button
               className="button secondary danger-text"
               onClick={() => onDelete(state.product)}
@@ -74,7 +74,7 @@ export default function ProductDetail({
             >
               Edit product
             </button>
-          </div>
+          </div>}
         </>
       )}
     </Modal>

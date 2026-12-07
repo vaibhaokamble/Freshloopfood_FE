@@ -7,17 +7,33 @@ export class ApiError extends Error {
   }
 }
 
+let csrfDetails = null;
+
+export async function getCsrfDetails() {
+  if (!csrfDetails) {
+    const response = await fetch("/api/v1/auth/csrf", { credentials: "same-origin" });
+    if (!response.ok) throw new ApiError("Cannot prepare a secure request.", "CSRF_UNAVAILABLE", [], response.status);
+    csrfDetails = await response.json();
+  }
+  return csrfDetails;
+}
+
+export function clearCsrfDetails() { csrfDetails = null; }
+
 export async function apiRequest(
   path,
   { body, signal, method = "GET", headers = {} } = {},
 ) {
   let response;
   try {
+    const csrf = method === "GET" ? null : await getCsrfDetails();
     response = await fetch("/api/v1" + path, {
       method,
       signal,
+      credentials: "same-origin",
       headers: {
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(csrf ? { [csrf.headerName]: csrf.token } : {}),
         ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -46,6 +62,7 @@ export async function apiRequest(
     );
   }
   if (!response.ok) {
+    if (response.status === 401 && path !== "/auth/me") window.dispatchEvent(new Event("freshloop:session-expired"));
     throw new ApiError(
       payload.message || "The request could not be completed.",
       payload.code,

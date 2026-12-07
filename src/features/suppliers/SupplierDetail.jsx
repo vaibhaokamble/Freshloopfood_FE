@@ -51,7 +51,7 @@ export default function SupplierDetail({
               <dd>{supplier.active ? "Active" : "Inactive"}</dd>
             </div>
           </dl>
-          <div className="form-actions">
+          {onEdit && <div className="form-actions">
             <button
               className="button secondary danger-text"
               onClick={() => onDelete(supplier)}
@@ -61,7 +61,7 @@ export default function SupplierDetail({
             <button className="button primary" onClick={() => onEdit(supplier)}>
               Edit supplier
             </button>
-          </div>
+          </div>}
         </>
       )}
     </Modal>
