@@ -20,6 +20,7 @@ export default function ProductDetail({
   }, [productId]);
   return (
     <Modal
+      parentLabel="Products"
       title={state.product?.name || "Product details"}
       description="Saved product information from your catalog."
       onClose={onClose}

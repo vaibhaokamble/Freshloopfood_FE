@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   ArrowDownUp,
   Box,
@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleAlert,
   CircleCheck,
   ClipboardPlus,
   Leaf,
@@ -29,6 +30,7 @@ import SupplierForm from "../features/suppliers/SupplierForm.jsx";
 import SupplierDetail from "../features/suppliers/SupplierDetail.jsx";
 import CatalogDeleteConfirmation from "../shared/components/CatalogDeleteConfirmation.jsx";
 import ReceivingPage from "../features/inventory/ReceivingPage.jsx";
+import PurchaseOrdersPage from "../features/purchasing/PurchaseOrdersPage.jsx";
 import InventoryPage from "../features/inventory/InventoryPage.jsx";
 import SalesPage from "../features/sales/SalesPage.jsx";
 import WastePage from "../features/waste/WastePage.jsx";
@@ -39,6 +41,8 @@ import SignUpPage from "../features/auth/SignUpPage.jsx";
 import EmailVerificationPage from "../features/auth/EmailVerificationPage.jsx";
 import PasswordResetPage from "../features/auth/PasswordResetPage.jsx";
 import { currentUser, signOut } from "../features/auth/authApi.js";
+import { Breadcrumb, PageHeader } from "../shared/components/PageHeader.jsx";
+import { ToastContainer } from "../shared/components/Toast.jsx";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -108,18 +112,29 @@ function Workspace({ user, onLogout }) {
   const isAdmin = user.role === "ADMIN";
   const isClerk = user.role === "CLERK";
   const [section, setSection] = useState(isClerk ? "sales" : "dashboard");
+  const [navigationState, setNavigationState] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [activeFilter, setActiveFilter] = useState("");
   const [sort, setSort] = useState("name");
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
   const [dialog, setDialog] = useState(null);
-  const [notification, setNotification] = useState(null);
+  const [toasts, setToasts] = useState([]);
   const [statistics, setStatistics] = useState(null);
   const [pendingStockChange, setPendingStockChange] = useState(false);
   const debouncedSearch = useDebouncedValue(searchText);
+
+  const showToast = useCallback((notification) => {
+    const id = Date.now() + Math.random();
+    setToasts(prev => [...prev, { ...notification, id }]);
+  }, []);
+
+  const dismissToast = useCallback((id) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
   const productsPage = section === "products";
   const receivingPage = section === "receiving";
+  const purchasingPage = section === "purchase-orders";
   const inventoryPage = section === "inventory";
   const salesPage = section === "sales";
   const wastePage = section === "waste";
@@ -128,6 +143,7 @@ function Workspace({ user, onLogout }) {
   const catalogPage = productsPage || section === "suppliers";
   const title = dashboardPage
     ? "Dashboard"
+    : purchasingPage ? "Purchase orders"
     : receivingPage
     ? "Receive stock"
     : salesPage
@@ -173,12 +189,6 @@ function Workspace({ user, onLogout }) {
   }, [revision, isClerk]);
 
   useEffect(() => {
-    if (!notification) return;
-    const timeout = setTimeout(() => setNotification(null), 6000);
-    return () => clearTimeout(timeout);
-  }, [notification]);
-
-  useEffect(() => {
     if (!pendingStockChange) return;
     const preventUnload = (event) => {
       event.preventDefault();
@@ -188,18 +198,21 @@ function Workspace({ user, onLogout }) {
     return () => window.removeEventListener("beforeunload", preventUnload);
   }, [pendingStockChange]);
 
-  function navigate(nextSection) {
+  function navigate(nextSection, nextState = null) {
     if (isClerk && !["products", "inventory", "sales"].includes(nextSection)) return;
     if (pendingStockChange && nextSection !== section) {
-      setNotification({
+      showToast({
         kind: "warning",
+        title: "Action needed",
         message: salesPage
           ? "Recover the unconfirmed sale before leaving Sales."
-          : "Recover the unconfirmed disposal before leaving Waste.",
+          : wastePage ? "Recover the unconfirmed disposal before leaving Waste."
+          : "Complete or recover the pending receipt or purchase order before leaving.",
       });
       return;
     }
     setSection(nextSection);
+    setNavigationState(nextSection === "purchase-orders" ? nextState : null);
     setSearchText("");
     setActiveFilter("");
     setSort("name");
@@ -207,17 +220,22 @@ function Workspace({ user, onLogout }) {
   }
   function saved(message) {
     setDialog(null);
-    setNotification({ kind: "success", message });
+    showToast({ kind: "success", title: "Saved", message });
     setRevision((previous) => previous + 1);
   }
   function requestSignOut() {
     if (pendingStockChange) {
-      setNotification({ kind: "warning", message: salesPage
-        ? "Recover the unconfirmed sale before signing out."
-        : "Recover the unconfirmed disposal before signing out." });
+      showToast({
+        kind: "warning",
+        title: "Action needed",
+        message: salesPage
+          ? "Recover the unconfirmed sale before signing out."
+          : wastePage ? "Recover the unconfirmed disposal before signing out."
+          : "Complete or recover the pending receipt or purchase order before signing out.",
+      });
       return;
     }
-    onLogout().catch((error) => setNotification({ kind: "warning", message: error.message }));
+    onLogout().catch((error) => showToast({ kind: "error", title: "Error", message: error.message }));
   }
   const records = data?.items || [];
   const firstRecord = data?.totalElements ? data.page * data.size + 1 : 0;
@@ -242,13 +260,15 @@ function Workspace({ user, onLogout }) {
           </span>
           FreshLoop<span className="brand-period">.</span>
         </a>
-        <div className="workspace-label">STORE WORKSPACE</div>
+        <div className="workspace-label">Store workspace</div>
         <nav aria-label="Main navigation">
           {!isClerk && <button className={dashboardPage ? "navigation-item selected" : "navigation-item"}
+            data-tooltip="Current stock and risk"
             onClick={() => navigate("dashboard")} aria-current={dashboardPage ? "page" : undefined}>
             <ChartNoAxesCombined size={19} /> Dashboard
           </button>}
           <button
+            data-tooltip="Maintain product details"
             className={
               productsPage ? "navigation-item selected" : "navigation-item"
             }
@@ -262,6 +282,7 @@ function Workspace({ user, onLogout }) {
             )}
           </button>
           {!isClerk && <button
+            data-tooltip="Manage delivery partners"
             className={
               section === "suppliers"
                 ? "navigation-item selected"
@@ -276,7 +297,13 @@ function Workspace({ user, onLogout }) {
               <span className="nav-count">{statistics.suppliers}</span>
             )}
           </button>}
+          {!isClerk && <button className={purchasingPage ? "navigation-item selected" : "navigation-item"}
+            data-tooltip="Order stock and track deliveries" onClick={() => navigate("purchase-orders")}
+            aria-current={purchasingPage ? "page" : undefined}>
+            <ShoppingBag size={19} /> Purchase orders
+          </button>}
           {!isClerk && <button
+            data-tooltip="Record incoming batches"
             className={
               receivingPage ? "navigation-item selected" : "navigation-item"
             }
@@ -287,6 +314,7 @@ function Workspace({ user, onLogout }) {
             Receive stock
           </button>}
           <button
+            data-tooltip="Review stock and availability"
             className={
               inventoryPage ? "navigation-item selected" : "navigation-item"
             }
@@ -297,6 +325,7 @@ function Workspace({ user, onLogout }) {
             Inventory
           </button>
           <button
+            data-tooltip="Record sales and history"
             className={
               salesPage ? "navigation-item selected" : "navigation-item"
             }
@@ -307,6 +336,7 @@ function Workspace({ user, onLogout }) {
             Sales
           </button>
           {!isClerk && <button
+            data-tooltip="Review forecasts and alerts"
             className={riskPage ? "navigation-item selected" : "navigation-item"}
             onClick={() => navigate("risk")}
             aria-current={riskPage ? "page" : undefined}
@@ -315,6 +345,7 @@ function Workspace({ user, onLogout }) {
             Risk review
           </button>}
           {!isClerk && <button
+            data-tooltip="Record disposal and cost"
             className={
               wastePage ? "navigation-item selected" : "navigation-item"
             }
@@ -337,10 +368,12 @@ function Workspace({ user, onLogout }) {
       </aside>
       <div className="workspace">
         <header className="topbar">
-          <div className="breadcrumb">
-            Workspace <ChevronRight size={13} />
-            <strong>{title}</strong>
-          </div>
+          <Breadcrumb
+            items={[
+              { label: "Workspace", onClick: () => navigate(isClerk ? "sales" : "dashboard") },
+              { label: title },
+            ]}
+          />
           <div className="topbar-right">
             <span className="development-tag">Development</span>
             <button type="button" className="text-button" onClick={requestSignOut}>Sign out</button>
@@ -354,64 +387,56 @@ function Workspace({ user, onLogout }) {
           </div>
         </header>
         <main>
-          <div className="page-heading">
-            <div>
-              <h1>
-                {dashboardPage
-                  ? "What needs attention today"
-                  : receivingPage
-                  ? "Receive stock"
-                  : salesPage
-                    ? "Record sales"
-                    : wastePage
-                      ? "Record waste"
-                      : inventoryPage
-                        ? "Your inventory"
-                        : productsPage
-                          ? "Product catalog"
-                          : riskPage
-                            ? "Risk review"
-                            : "Your suppliers"}
-                <span className="heading-period">.</span>
-              </h1>
-              <p>
-                {dashboardPage
-                  ? "Live stock, recorded transactions and the latest risk estimate."
-                  : receivingPage
-                  ? "Record each delivery with its own quantity and expiry date."
-                  : salesPage
-                    ? "Sell eligible stock with a clear, traceable batch allocation."
-                    : wastePage
-                      ? "Record stock you disposed of and review its cost by batch."
-                      : inventoryPage
-                        ? "Inspect stock by batch and review its availability."
-                        : productsPage
-                          ? "Manage product names, units and selling prices."
-                          : riskPage
-                            ? "Review expiry and potential surplus using recent sales and captured stock."
-                            : "Manage delivery partners and their contact details."}
-              </p>
-            </div>
-            {catalogPage && isAdmin && (
-              <button
-                className="button primary"
-                onClick={() =>
-                  setDialog({
-                    type: productsPage ? "createProduct" : "createSupplier",
-                  })
-                }
-              >
-                <Plus size={18} />
-                Add {productsPage ? "product" : "supplier"}
-              </button>
-            )}
-          </div>
+          <PageHeader
+            title={dashboardPage ? "What needs attention today" : title}
+            description={
+              dashboardPage
+                ? "Live stock, recorded transactions and the latest risk estimate."
+                : purchasingPage
+                ? "Order from suppliers, receive partial deliveries and track what remains."
+                : receivingPage
+                ? "Record each delivery with its own quantity and expiry date."
+                : salesPage
+                ? "Sell eligible stock with a clear, traceable batch allocation."
+                : wastePage
+                ? "Record stock you disposed of and review its cost by batch."
+                : inventoryPage
+                ? "Inspect stock by batch and review its availability."
+                : productsPage
+                ? "Manage product names, units and selling prices."
+                : riskPage
+                ? "Review expiry and potential surplus using recent sales and captured stock."
+                : "Manage delivery partners and their contact details."
+            }
+            actions={
+              catalogPage && isAdmin && (
+                <button
+                  className="button primary"
+                  onClick={() =>
+                    setDialog({
+                      type: productsPage ? "createProduct" : "createSupplier",
+                    })
+                  }
+                >
+                  <Plus size={18} />
+                  Add {productsPage ? "product" : "supplier"}
+                </button>
+              )
+            }
+          />
           {dashboardPage ? (
             <DashboardPage onNavigate={navigate} />
+          ) : purchasingPage ? (
+            <PurchaseOrdersPage
+              draft={navigationState}
+              onDraftConsumed={() => setNavigationState(null)}
+              onPendingChange={setPendingStockChange}
+            />
           ) : riskPage ? (
-            <RiskPage />
+            <RiskPage onNavigate={navigate} />
           ) : receivingPage ? (
             <ReceivingPage
+              onPendingChange={setPendingStockChange}
               onReceived={() => setRevision((previous) => previous + 1)}
             />
           ) : salesPage ? (
@@ -423,41 +448,24 @@ function Workspace({ user, onLogout }) {
           ) : (
             <>
               <section className="summary-grid" aria-label="Catalog overview">
-                <div className="summary-card featured">
-                  <div className="summary-label">
-                    <Package size={17} />
-                    Total products
+                {(productsPage
+                  ? [
+                      ["Products", statistics?.products, "in catalog"],
+                      ["Active products", statistics?.activeProducts, "available to use"],
+                      ...(!isClerk ? [["Suppliers", statistics?.suppliers, "delivery partners"]] : []),
+                    ]
+                  : [
+                      ["Suppliers", statistics?.suppliers, "delivery partners"],
+                      ["Active products", statistics?.activeProducts, "available to use"],
+                      ["Products", statistics?.products, "in catalog"],
+                    ]
+                ).map(([label, value, detail], index) => (
+                  <div className={index === 0 ? "summary-card featured" : "summary-card"} key={label}>
+                    <span className="summary-label">{label}</span>
+                    <div className="summary-number">{value ?? "—"}</div>
+                    <span className="summary-detail">{detail}</span>
                   </div>
-                  <div className="summary-number">
-                    {statistics?.products ?? "—"}
-                    <span>in your catalog</span>
-                  </div>
-                  <Package
-                    className="summary-art"
-                    size={80}
-                    strokeWidth={0.8}
-                  />
-                </div>
-                <div className="summary-card">
-                  <div className="summary-label">
-                    <CircleCheck size={17} />
-                    Active products
-                  </div>
-                  <div className="summary-number">
-                    {statistics?.activeProducts ?? "—"}
-                    <span>available to use</span>
-                  </div>
-                </div>
-                <div className="summary-card">
-                  <div className="summary-label">
-                    <Truck size={17} />
-                    Supplier partners
-                  </div>
-                  <div className="summary-number">
-                    {statistics?.suppliers ?? "—"}
-                    <span>in your directory</span>
-                  </div>
-                </div>
+                ))}
               </section>
               <section
                 className="catalog-panel"
@@ -820,19 +828,7 @@ function Workspace({ user, onLogout }) {
           onConflict={() => setRevision((previous) => previous + 1)}
         />
       )}
-      {notification && (
-        <div className="toast" role={notification.kind === "warning" ? "alert" : "status"}>
-          <CircleCheck size={19} />
-          <span>{notification.message}</span>
-          <button
-            className="icon-button"
-            aria-label="Dismiss notification"
-            onClick={() => setNotification(null)}
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
+      <ToastContainer notifications={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

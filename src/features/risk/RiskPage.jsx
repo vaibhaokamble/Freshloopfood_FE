@@ -9,7 +9,7 @@ import RiskTable from "./RiskTable.jsx";
 import AlertQueue from "./AlertQueue.jsx";
 import "./risk.css";
 
-export default function RiskPage() {
+export default function RiskPage({ onNavigate }) {
   const [products, setProducts] = useState(null);
   const [productError, setProductError] = useState(false);
   const [catalogReload, setCatalogReload] = useState(0);
@@ -188,7 +188,7 @@ export default function RiskPage() {
           </div>
         )}
       </section>
-      <AlertQueue analysisRevision={reload} timezone={metadata?.timezone}
+      <AlertQueue analysisRevision={reload} timezone={metadata?.timezone} onNavigate={onNavigate}
         hasAnalysis={Boolean(metadata?.lastSuccessfulRun)} />
       {detail && <RiskDetail {...detail} onClose={() => setDetail(null)} />}
     </div>

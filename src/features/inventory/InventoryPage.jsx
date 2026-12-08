@@ -49,7 +49,7 @@ export default function InventoryPage({ canManage = true }) {
           <strong>Physical stock and eligibility, side by side.</strong>
           <p>
             {canManage
-              ? "A blocked or expired batch stays in your inventory. Open a batch to inspect its stock history or review availability with a reason."
+              ? "Open a batch to record a physical count, inspect stock history or review availability. Blocked and expired stock remains visible."
               : "A blocked or expired batch stays visible. Open a batch to check its physical stock and sale eligibility."}
           </p>
         </div>
@@ -62,6 +62,7 @@ export default function InventoryPage({ canManage = true }) {
       />
       {selectedBatchId && (
         <BatchDetail
+          parentLabel="Inventory"
           batchId={selectedBatchId}
           canManage={canManage}
           onClose={() => setSelectedBatchId(null)}

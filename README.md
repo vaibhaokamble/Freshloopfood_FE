@@ -68,7 +68,7 @@ Suppliers support name search, sorting, pagination, creation, contact editing, c
 
 The interface includes loading, empty and backend-error states, a retry action, success notifications, labeled inputs, focus indicators and keyboard-cancellable dialogs. The table scrolls inside its region on narrow screens.
 
-Security is currently deferred in the backend. This development workspace uses no sign-in flow.
+Authentication uses the backend session flow with OTP verification, password recovery, and role-based workspace access. Start the backend and sign in through the frontend before using protected screens.
 
 ## Build
 
@@ -100,4 +100,21 @@ The charcoal/ivory/copper refresh was visually checked at 360, 768 and 1280 pixe
 
 Receiving was checked on 4 December 2026 using an isolated backend and PostgreSQL database. A 40-unit delivery and a 60-unit delivery with separate expiries saved correctly. A test proxy lost the second success response after commit; Retry same receipt recovered it and history showed one +60 movement. Duplicate batch feedback preserved the form, detail/history loaded and saved batches survived page reload. Receiving fit at 360, 768 and 1280 pixels without horizontal page overflow. The production build passed. Automated React component tests and the future receipt/sale/waste journey are not yet implemented.
 
-Restart the updated backend to apply migration V004 before using Receive stock. Unsent receipt/retry state stays in React memory only; avoid leaving or reloading during an unconfirmed submission. Security remains deferred and the actor label is Local development.
+Restart the updated backend to apply migration V004 before using Receive stock. Unsent receipt/retry state stays in React memory only; avoid leaving or reloading during an unconfirmed submission. Use an authorized signed-in account; actor labels come from the authenticated session or configured local development actor.
+Supplier returns are recorded from Inventory → batch details. Choose **Record
+supplier return**, enter the physical quantity and reason, review, and confirm.
+The current balance is reduced without changing the original receipt or
+purchase-order delivery. Uncertain submissions keep the original payload and
+request key for retry; stale batches require reloading before another return.
+Return history and the signed stock movement appear in the batch drawer.
+
+Products now include an optional **Reorder point**. Set it to the number of
+units at which managers should be prompted to replenish stock, or `0` to turn
+the prompt off. After the next successful analysis, eligible stock at or below
+that point appears as a **Low stock** alert in Risk Review, including eligible
+zero-stock batches. Those batches are labeled out of stock rather than showing
+a misleading forecast, and the alert detail links directly to Purchase Orders
+with the affected product and reorder quantity prefilled for review.
+Products may also store a preferred active supplier and default order quantity;
+low-stock drafts prefill both when those settings are available, while keeping
+the choices editable before submission.

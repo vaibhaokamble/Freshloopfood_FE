@@ -21,6 +21,7 @@ export default function SupplierDetail({
   }, [supplierId]);
   return (
     <Modal
+      parentLabel="Suppliers"
       title={supplier?.name || "Supplier details"}
       description="Saved delivery partner information from your directory."
       onClose={onClose}

@@ -85,6 +85,7 @@ export default function WastePage({ onPendingChange }) {
       )}
       {selectedBatchId && (
         <BatchDetail
+          parentLabel="Waste"
           batchId={selectedBatchId}
           onClose={() => setSelectedBatchId(null)}
         />

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   CircleCheck,
@@ -21,10 +21,12 @@ export default function ReceivingForm({
   suppliers,
   onReceived,
   onViewBatch,
+  purchaseOrder,
+  onPendingChange,
 }) {
   const emptyValues = {
-    productId: "",
-    supplierId: "",
+    productId: purchaseOrder?.productId || "",
+    supplierId: purchaseOrder?.supplierId || "",
     batchCode: "",
     quantity: "",
     unitCost: "",
@@ -39,6 +41,8 @@ export default function ReceivingForm({
   const [uncertain, setUncertain] = useState(false);
   const [savedReceipt, setSavedReceipt] = useState(null);
   const requestInProgress = useRef(false);
+  useEffect(() => { onPendingChange?.(submitting || uncertain || reviewOpen); }, [submitting, uncertain, reviewOpen, onPendingChange]);
+  useEffect(() => () => onPendingChange?.(false), [onPendingChange]);
   const product = products.find((item) => item.id === values.productId);
   const supplier = suppliers.find((item) => item.id === values.supplierId);
   const fieldErrors = Object.fromEntries(
@@ -64,13 +68,14 @@ export default function ReceivingForm({
     event.preventDefault();
     setSavedReceipt(null);
     const quantity = Number(values.quantity);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000000) {
+    const maximum = purchaseOrder?.remainingQuantity ?? 1000000;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > maximum) {
       setError({
         message: "Check the quantity.",
         fieldErrors: [
           {
             field: "quantity",
-            message: "Enter a whole quantity from 1 to 1,000,000.",
+            message: `Enter a whole quantity from 1 to ${maximum.toLocaleString("en-IN")}.`,
           },
         ],
       });
@@ -95,6 +100,7 @@ export default function ReceivingForm({
         quantity,
         batchCode: values.batchCode.trim(),
         unitCost: values.unitCost.trim(),
+        ...(purchaseOrder ? { purchaseOrderId: purchaseOrder.id } : {}),
       },
     });
     setReviewOpen(true);
@@ -117,7 +123,7 @@ export default function ReceivingForm({
       setIntent(null);
       setUncertain(false);
       setReviewOpen(false);
-      onReceived();
+      onReceived(receipt);
     } catch (failure) {
       setError(failure);
       // An unconfirmed network outcome must reuse the same key and frozen payload.
@@ -207,6 +213,7 @@ export default function ReceivingForm({
                     name="productId"
                     required
                     value={values.productId}
+                    disabled={!!purchaseOrder}
                     onChange={change}
                   >
                     <option value="">Choose a product</option>
@@ -227,6 +234,7 @@ export default function ReceivingForm({
                     name="supplierId"
                     required
                     value={values.supplierId}
+                    disabled={!!purchaseOrder}
                     onChange={change}
                   >
                     <option value="">Choose a supplier</option>
@@ -250,11 +258,11 @@ export default function ReceivingForm({
                 error={fieldErrors.batchCode}
               />
               <FormField
-                label={product ? "Quantity (" + product.unit + ")" : "Quantity"}
+                label={product ? "Quantity actually received (" + product.unit + ")" : "Quantity actually received"}
                 name="quantity"
                 type="number"
                 min="1"
-                max="1000000"
+                max={purchaseOrder?.remainingQuantity ?? 1000000}
                 step="1"
                 required
                 placeholder="Whole units"
@@ -263,7 +271,7 @@ export default function ReceivingForm({
                 error={fieldErrors.quantity}
               />
               <FormField
-                label="Unit cost (INR)"
+                label="Purchase cost per unit (INR)"
                 name="unitCost"
                 inputMode="decimal"
                 required
@@ -303,8 +311,7 @@ export default function ReceivingForm({
           </fieldset>
           <div className="receiving-footer">
             <p>
-              Each delivery becomes a separate batch with a traceable stock
-              entry.
+              Enter only the quantity physically received. Receiving 60 and selling 50 leaves 10 in inventory.
             </p>
             <button
               className="button primary"
@@ -331,6 +338,7 @@ export default function ReceivingForm({
             </div>
           )}
           <dl className="detail-list receipt-review">
+            {purchaseOrder && <div><dt>Purchase order</dt><dd>{purchaseOrder.reference}</dd></div>}
             <div>
               <dt>Product</dt>
               <dd>{product?.name}</dd>
@@ -344,7 +352,7 @@ export default function ReceivingForm({
               <dd>{intent.payload.batchCode}</dd>
             </div>
             <div>
-              <dt>Quantity</dt>
+              <dt>Quantity received</dt>
               <dd>
                 {intent.payload.quantity} {product?.unit}
               </dd>

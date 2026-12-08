@@ -10,14 +10,20 @@ import {
 } from "./formatters.js";
 import BatchStatusForm from "./BatchStatusForm.jsx";
 import BatchStatusHistory from "./BatchStatusHistory.jsx";
+import StockCountForm from "./StockCountForm.jsx";
+import StockCountHistory from "./StockCountHistory.jsx";
+import SupplierReturnForm from "./SupplierReturnForm.jsx";
+import SupplierReturnHistory from "./SupplierReturnHistory.jsx";
 
 const movementLabels = {
   RECEIPT: "Stock received",
   SALE: "Stock sold",
   WASTE: "Stock disposed",
+  ADJUSTMENT: "Stock-count adjustment",
+  SUPPLIER_RETURN: "Stock returned to supplier",
 };
 
-export default function BatchDetail({ batchId, onClose, onChanged, canManage = true }) {
+export default function BatchDetail({ batchId, parentLabel, onClose, onChanged, canManage = true }) {
   const [batch, setBatch] = useState(null);
   const [error, setError] = useState(null);
   const [page, setPage] = useState(0);
@@ -26,6 +32,14 @@ export default function BatchDetail({ batchId, onClose, onChanged, canManage = t
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [formGeneration, setFormGeneration] = useState(0);
   const [notification, setNotification] = useState("");
+  const [pendingOperation, setPendingOperation] = useState(null);
+  const pending = pendingOperation !== null;
+  useEffect(() => {
+    if (!pending) return;
+    const warn = event => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pending]);
   const movements = useCatalog(
     "batches/" + batchId + "/movements",
     { page, size: 10 },
@@ -58,7 +72,8 @@ export default function BatchDetail({ batchId, onClose, onChanged, canManage = t
   return (
     <Modal
       eyebrow="INVENTORY"
-      busy={updatingStatus || reloading}
+      parentLabel={parentLabel}
+      busy={updatingStatus || reloading || pending}
       title={batch?.batchCode || "Batch details"}
       description={canManage ? "Delivery facts, physical balance and stock movement history." : "Delivery facts and physical balance."}
       onClose={onClose}
@@ -66,6 +81,10 @@ export default function BatchDetail({ batchId, onClose, onChanged, canManage = t
       {error && (
         <div className="error-notice" role="alert">
           {error.message}
+          <button type="button" className="text-button"
+            disabled={reloading || updatingStatus || pending} onClick={reloadLatestBatch}>
+            Reload batch
+          </button>
         </div>
       )}
       {!batch && !error && (
@@ -120,10 +139,29 @@ export default function BatchDetail({ batchId, onClose, onChanged, canManage = t
               <dd>{formatEligibility(batch.eligibility)}</dd>
             </div>
           </dl>
+          {canManage && <StockCountForm
+            key={"count-" + batch.version + "-" + formGeneration}
+            batch={batch} disabled={updatingStatus || reloading || (pending && pendingOperation !== "count")}
+            onBusyChange={busy => setPendingOperation(busy ? "count" : null)} onReload={reloadLatestBatch}
+            onSuccess={count => {
+              setNotification(`Stock count saved: ${count.previousQuantity} → ${count.countedQuantity} ${batch.unit}`);
+              setPage(0);
+              reloadLatestBatch();
+            }} />}
+          {canManage && <StockCountHistory key={"stock-count-history-" + revision} batchId={batchId} unit={batch.unit} revision={revision} />}
+          {canManage && <SupplierReturnForm
+            key={"return-" + batch.version + "-" + formGeneration}
+            batch={batch} disabled={updatingStatus || reloading || (pending && pendingOperation !== "return")}
+            onBusyChange={busy => setPendingOperation(busy ? "return" : null)} onReload={reloadLatestBatch}
+            onSuccess={value => {
+              setNotification(`Supplier return saved: ${value.quantity} ${batch.unit} sent back.`);
+              setPage(0); reloadLatestBatch();
+            }} />}
+          {canManage && <SupplierReturnHistory key={"supplier-return-history-" + revision} batchId={batchId} unit={batch.unit} revision={revision} />}
           {canManage && <BatchStatusForm
-            key={batch.version + "-" + formGeneration}
+            key={"status-form-" + batch.version + "-" + formGeneration}
             batch={batch}
-            reloading={reloading}
+            reloading={reloading || pending}
             onSubmittingChange={setUpdatingStatus}
             onReload={reloadLatestBatch}
             onConflict={() => onChanged?.()}
@@ -140,7 +178,7 @@ export default function BatchDetail({ batchId, onClose, onChanged, canManage = t
             }}
           />}
           {canManage && <BatchStatusHistory
-            key={revision}
+            key={"status-history-" + revision}
             batchId={batchId}
             revision={revision}
           />}

@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import Modal from "../../shared/components/Modal.jsx";
 import FormField from "../../shared/components/FormField.jsx";
 import { createProduct, updateProduct } from "./productApi.js";
+import { loadCatalogOptions } from "../inventory/inventoryApi.js";
 
 export default function ProductForm({
   product,
@@ -16,11 +17,25 @@ export default function ProductForm({
     name: product?.name || "",
     unit: product?.unit || "",
     sellingPrice: product?.sellingPrice || "",
+    reorderPoint: product?.reorderPoint ?? 0,
+    preferredSupplierId: product?.preferredSupplierId || "",
+    defaultOrderQuantity: product?.defaultOrderQuantity ?? 1,
     active: product?.active ?? true,
   });
+  const [suppliers, setSuppliers] = useState([]);
+  const [supplierError, setSupplierError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const requestInProgress = useRef(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadCatalogOptions("suppliers", controller.signal)
+      .then(setSuppliers)
+      .catch((failure) => {
+        if (failure.name !== "AbortError") setSupplierError(failure);
+      });
+    return () => controller.abort();
+  }, []);
   const fieldErrors = Object.fromEntries(
     (error?.fieldErrors || []).map((field) => [field.field, field.message]),
   );
@@ -44,8 +59,11 @@ export default function ProductForm({
     try {
       const productDetails = {
         name: values.name.trim(),
-        unit: values.unit.trim(),
+        ...(!(editing && product.observationStartDate) ? { unit: values.unit.trim() } : {}),
         sellingPrice: values.sellingPrice.trim(),
+        reorderPoint: Number(values.reorderPoint),
+        preferredSupplierId: values.preferredSupplierId || null,
+        defaultOrderQuantity: Number(values.defaultOrderQuantity),
       };
       const savedProduct = editing
         ? await updateProduct(product.id, {
@@ -119,16 +137,19 @@ export default function ProductForm({
         <div className="form-section">
           <span className="section-label">Unit & pricing</span>
           <FormField
-            label="Unit"
+            label="Unit of measure"
             name="unit"
             placeholder="e.g. packet, bottle, loaf"
             required
             maxLength={30}
+            pattern=".*[\p{L}].*"
+            title="Enter a unit such as packet, bottle or kg, not a stock quantity"
             readOnly={editing && !!product.observationStartDate}
             value={values.unit}
             onChange={change}
             error={fieldErrors.unit}
           />
+          <p className="field-help">How you count this product: packet, bottle, piece or kg. Add stock in Receive stock.</p>
           {editing && product.observationStartDate && (
             <p className="field-help">
               Unit is fixed after the first stock receipt so saved quantities
@@ -136,7 +157,7 @@ export default function ProductForm({
             </p>
           )}
           <FormField
-            label="Selling price (INR)"
+            label="Selling price per unit (INR)"
             name="sellingPrice"
             placeholder="0.00"
             required
@@ -149,6 +170,45 @@ export default function ProductForm({
           <p className="field-help">
             Enter a positive price with up to two decimal places.
           </p>
+          <FormField
+            label={`Reorder point (${values.unit || "units"})`}
+            name="reorderPoint"
+            type="number"
+            min="0"
+            max="1000000"
+            step="1"
+            required
+            value={values.reorderPoint}
+            onChange={change}
+            error={fieldErrors.reorderPoint}
+          />
+          <p className="field-help">Open a Low stock alert when eligible stock reaches this quantity. Use 0 to disable it.</p>
+          <div className="form-field">
+            <label htmlFor="preferredSupplierId">Preferred supplier <span className="form-field-optional">Optional</span></label>
+            <div className="select-wrap">
+              <select id="preferredSupplierId" name="preferredSupplierId" value={values.preferredSupplierId}
+                onChange={change}>
+                <option value="">Choose later when ordering</option>
+                {suppliers.filter((supplier) => supplier.active).map((supplier) => (
+                  <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
+                ))}
+              </select>
+            </div>
+            {supplierError && <p className="field-help">Suppliers could not be loaded. You can save without a preferred supplier.</p>}
+          </div>
+          <FormField
+            label={`Default order quantity (${values.unit || "units"})`}
+            name="defaultOrderQuantity"
+            type="number"
+            min="1"
+            max="1000000"
+            step="1"
+            required
+            value={values.defaultOrderQuantity}
+            onChange={change}
+            error={fieldErrors.defaultOrderQuantity}
+          />
+          <p className="field-help">Used to prefill purchase orders opened from Low stock alerts. You can edit it before submitting.</p>
         </div>
         {editing && (
           <div className="status-setting">

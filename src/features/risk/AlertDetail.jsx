@@ -9,6 +9,7 @@ export const alertTypeLabels = {
   DATE_INELIGIBLE: "Expiry reached",
   BLOCKED_STOCK: "Blocked stock",
   SURPLUS: "High forecast surplus",
+  LOW_STOCK: "Low stock",
 };
 
 const eventLabels = {
@@ -18,7 +19,7 @@ const eventLabels = {
   CONDITION_CLEARED: "Condition cleared",
 };
 
-export default function AlertDetail({ initialAlert, timezone, onClose, onReviewed }) {
+export default function AlertDetail({ initialAlert, timezone, onClose, onReviewed, onNavigate }) {
   const [alert, setAlert] = useState(initialAlert);
   const [history, setHistory] = useState(null);
   const [historyPage, setHistoryPage] = useState(0);
@@ -104,6 +105,12 @@ export default function AlertDetail({ initialAlert, timezone, onClose, onReviewe
           <button type="button" className="button primary" disabled={busy || !note.trim()}
             onClick={() => submitReview("RESOLVED")}>Resolve review</button>
         </section>
+      )}
+      {alert.type === "LOW_STOCK" && onNavigate && (
+        <button type="button" className="button primary"
+          onClick={() => onNavigate("purchase-orders", { batchId: alert.batchId })}>
+          Open purchase orders
+        </button>
       )}
       <section className="alert-history" aria-labelledby="alert-history-heading">
         <h3 id="alert-history-heading">Review history</h3>

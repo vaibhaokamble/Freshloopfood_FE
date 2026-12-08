@@ -1,0 +1,84 @@
+.purchase-orders-page { display: grid; gap: 24px; }
+.purchase-orders-page .panel-heading { gap: 16px; }
+.purchase-orders-page .panel-heading h2 { margin: 0; font-size: 18px; font-weight: 550; line-height: 1.4; }
+.purchase-order-form .receipt-fields { gap: 20px 24px; margin-bottom: 24px; }
+.purchase-order-form .form-field { min-width: 0; margin-bottom: 0; }
+.purchase-order-form .select-wrap { height: 44px; min-width: 0; border-color: var(--border-strong); }
+.purchase-order-form .select-wrap select { height: 42px; padding-right: 36px; color: var(--text-primary); text-overflow: ellipsis; }
+.purchase-order-form .select-wrap.is-invalid { border-color: var(--error); background: var(--error-soft); }
+.purchase-order-form .receiving-footer p { max-width: 70ch; }
+.purchase-order-form .receiving-footer .button { flex-shrink: 0; }
+.purchase-orders-page .purchase-order-history-heading { display: grid; grid-template-columns: minmax(0, 1fr); }
+.purchase-order-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 12px 16px; min-width: 0; }
+.purchase-order-actions .text-button { min-height: 40px; }
+.purchase-order-summary { padding: 20px 24px; background: var(--surface, #fff); border: 1px solid var(--border, #ddd); border-radius: 12px; }
+.purchase-order-summary h2 { margin: 0 0 10px; }
+.purchase-order-summary p { margin: 6px 0; }
+.purchase-order-draft-notice { display: grid; gap: 5px; }
+.purchase-order-draft-notice strong { font-size: 14px; }
+.purchase-order-draft-notice span { color: var(--text-primary); }
+.purchase-order-draft-notice small { color: var(--text-secondary); font-size: 12px; }
+.purchase-order-draft-notice .text-button { justify-self: start; margin-top: 4px; }
+.purchase-order-review { display: grid; gap: 20px; }
+.purchase-order-review > p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.purchase-order-review .detail-list { margin: 0; }
+.purchase-order-export-preview { display: grid; gap: var(--space-4); padding: clamp(16px, 3vw, 24px); }
+.purchase-order-export-preview .panel-heading { padding: 0; }
+.purchase-order-export-preview p { margin: 0; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.purchase-order-export-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.purchase-order-export-summary div { padding: 12px; background: var(--surface-muted); border-radius: 6px; }
+.purchase-order-export-summary dt { color: var(--text-secondary); font-size: 11px; }
+.purchase-order-export-summary dd { margin: 6px 0 0; font: 500 20px/1 "Bricolage Grotesque", sans-serif; font-variant-numeric: tabular-nums; }
+.purchase-order-filter { display: grid; align-content: end; gap: 5px; min-width: 0; max-width: 100%; color: var(--text-secondary); font-size: var(--text-sm); }
+.purchase-order-filter:has([type="checkbox"]) { display: flex; align-items: center; min-height: 40px; }
+.purchase-order-filter input { width: auto; }
+.purchase-order-filter select { min-width: 0; max-width: min(28ch, 100%); min-height: 40px; padding: 6px 8px; text-overflow: ellipsis; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--text-primary); font: inherit; }
+.export-date-filter { display: grid; gap: 4px; font-size: 11px; }
+.export-date-filter input { min-height: 32px; padding: 5px 7px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); color: var(--text-primary); font: inherit; font-size: 12px; }
+.export-date-filter input[aria-invalid="true"] { border-color: var(--error); }
+.purchase-order-actions .export-date-filter input { min-height: 40px; min-width: 0; max-width: 100%; border-radius: var(--radius-md); }
+.purchase-order-table { overflow-x: auto; }
+.purchase-order-table td { vertical-align: middle; }
+.purchase-order-table small { color: var(--text-muted, #666); }
+.purchase-order-row-actions { display: flex; align-items: flex-start; flex-direction: column; gap: 12px; }
+.purchase-order-row-actions .button { white-space: nowrap; }
+.purchase-order-cancellation { min-width: 160px; max-width: 280px; margin-top: 8px; overflow-wrap: anywhere; font-size: 12px; }
+.purchase-order-cancellation summary { cursor: pointer; color: var(--text-secondary); }
+.purchase-order-cancellation p { margin: 12px 0; }
+.purchase-order-cancel-form textarea { width: 100%; resize: vertical; min-height: 112px; padding: 12px; font: inherit; font-size: 13px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); color: var(--text-primary); }
+.purchase-order-cancel-form textarea[aria-invalid="true"] { border-color: var(--error); }
+.purchase-order-reference { color: var(--text-primary); font-weight: 550; text-decoration: underline; text-underline-offset: 3px; text-align: left; overflow-wrap: anywhere; }
+.purchase-order-detail .detail-list dd { overflow-wrap: anywhere; }
+.purchase-order-detail-actions { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.purchase-order-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; margin: 24px 0; padding: 20px 0; border-block: 1px solid var(--border); }
+.purchase-order-totals dt, .purchase-order-delivery-facts dt { color: var(--text-secondary); font-size: 12px; margin-bottom: 8px; }
+.purchase-order-totals dd { margin: 0; font-size: 22px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.purchase-order-totals dd span { font-size: 12px; color: var(--text-secondary); }
+.purchase-order-progress { margin: 24px 0; }
+.purchase-order-progress-heading { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 8px; color: var(--text-secondary); font-size: 12px; }
+.purchase-order-progress-heading strong { color: var(--text-primary); font-size: 13px; }
+.purchase-order-progress progress { display: block; width: 100%; height: 10px; accent-color: var(--accent, #1d6f5f); }
+.purchase-order-cancellation-detail { margin-bottom: 24px; padding: 16px; background: var(--surface-muted); border-radius: 8px; overflow-wrap: anywhere; }
+.purchase-order-cancellation-detail h3 { margin-top: 0; }
+.purchase-order-cancellation-detail p { white-space: pre-wrap; }
+.purchase-order-activity { margin: 24px 0; padding-top: 20px; border-top: 1px solid var(--border); }
+.purchase-order-activity-list { display: grid; gap: 12px; padding: 0; margin: 16px 0 0; list-style: none; }
+.purchase-order-activity-list li { display: grid; gap: 4px; padding-left: 14px; border-left: 2px solid var(--accent); }
+.purchase-order-activity-list strong { font-size: 13px; }
+.purchase-order-activity-list span { color: var(--text-secondary); font-size: 11px; }
+.purchase-order-delivery-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.purchase-order-delivery-heading h3 { margin: 0; }
+.purchase-order-delivery-heading strong { min-width: 0; overflow-wrap: anywhere; }
+.purchase-order-delivery-heading .button { flex-shrink: 0; }
+.purchase-order-deliveries { padding: 0; margin: 20px 0; list-style: none; }
+.purchase-order-deliveries > li { padding: 20px 0; border-top: 1px solid var(--border); }
+.purchase-order-delivery-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 20px 0 12px; }
+.purchase-order-delivery-facts dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .purchase-order-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; }
+  .purchase-order-filter:has([type="checkbox"]) { grid-column: 1 / -1; }
+  .purchase-order-actions .text-button { justify-self: start; }
+  .purchase-order-filter { font-size: 12px; }
+  .purchase-order-form .receipt-fields { grid-template-columns: 1fr; gap: 20px; }
+  .purchase-order-export-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

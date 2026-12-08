@@ -23,6 +23,22 @@ export function updateBatchStatus(batchId, updateBatchStatusRequest) {
   });
 }
 
+export function recordStockCount(batchId, body, key) {
+  return apiRequest("/batches/" + batchId + "/stock-counts", {
+    method: "POST", headers: { "Idempotency-Key": key }, body,
+  });
+}
+
+export function recordSupplierReturn(batchId, body, key) {
+  return apiRequest("/batches/" + batchId + "/supplier-returns", {
+    method: "POST", headers: { "Idempotency-Key": key }, body,
+  });
+}
+
+export function listSupplierReturns(batchId, filters, signal) {
+  return listRecords("batches/" + batchId + "/supplier-returns", filters, signal);
+}
+
 export async function loadCatalogOptions(resource, signal, filters = {}) {
   const firstPage = await listRecords(resource, { ...filters, size: 100, page: 0 }, signal);
   const records = [...firstPage.items];

@@ -5,7 +5,7 @@ import ReceivingForm from "./ReceivingForm.jsx";
 import BatchList from "./BatchList.jsx";
 import BatchDetail from "./BatchDetail.jsx";
 
-export default function ReceivingPage({ onReceived }) {
+export default function ReceivingPage({ onReceived, onPendingChange }) {
   const [catalog, setCatalog] = useState(null);
   const [error, setError] = useState(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -59,10 +59,12 @@ export default function ReceivingPage({ onReceived }) {
 
   return (
     <div className="receiving-page">
+      <p className="field-help">For a planned delivery, use Purchase orders → Receive delivery to check the ordered quantity.</p>
       <ReceivingForm
         context={catalog.context}
         products={catalog.products}
         suppliers={catalog.suppliers}
+        onPendingChange={onPendingChange}
         onReceived={() => {
           setRevision((value) => value + 1);
           onReceived();
@@ -76,6 +78,7 @@ export default function ReceivingPage({ onReceived }) {
       />
       {selectedBatchId && (
         <BatchDetail
+          parentLabel="Receive stock"
           batchId={selectedBatchId}
           onClose={() => setSelectedBatchId(null)}
           onChanged={() => setRevision((value) => value + 1)}

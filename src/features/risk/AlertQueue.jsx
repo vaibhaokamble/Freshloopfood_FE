@@ -4,7 +4,7 @@ import { formatBusinessDate } from "../inventory/formatters.js";
 import { listAlerts } from "./alertApi.js";
 import AlertDetail, { alertTypeLabels } from "./AlertDetail.jsx";
 
-export default function AlertQueue({ analysisRevision, timezone, hasAnalysis }) {
+export default function AlertQueue({ analysisRevision, timezone, hasAnalysis, onNavigate }) {
   const [filters, setFilters] = useState({ type: "", status: "", includeClosed: false, page: 0 });
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState(null);
@@ -120,7 +120,7 @@ export default function AlertQueue({ analysisRevision, timezone, hasAnalysis }) 
           </div>
         </footer>
       )}
-      {selected && <AlertDetail initialAlert={selected} timezone={timezone ?? "Asia/Kolkata"}
+      {selected && <AlertDetail initialAlert={selected} timezone={timezone ?? "Asia/Kolkata"} onNavigate={onNavigate}
         onClose={() => setSelected(null)} onReviewed={() => setRevision((value) => value + 1)} />}
     </section>
   );
