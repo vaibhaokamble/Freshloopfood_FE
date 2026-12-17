@@ -8,6 +8,8 @@ import {
 import WasteDetail from "./WasteDetail.jsx";
 import WasteForm from "./WasteForm.jsx";
 import WasteHistory from "./WasteHistory.jsx";
+import WasteInsights from './WasteInsights.jsx';
+import './wasteWorkspace.css';
 
 export default function WastePage({ onPendingChange }) {
   const [catalog, setCatalog] = useState(null);
@@ -61,7 +63,9 @@ export default function WastePage({ onPendingChange }) {
   }
 
   return (
-    <div className="waste-page">
+    <div className="waste-page fl-waste-workspace">
+      <header className="fl-module-intro"><span className="fl-eyebrow">WASTE MANAGEMENT</span><h1>Record waste, understand patterns.</h1><p>Choose the exact batch and reason, then review the loss before saving.</p></header>
+      <WasteInsights businessDate={catalog.context.businessDate} timezone={catalog.context.timezone} revision={historyRevision} />
       <WasteForm
         products={catalog.products}
         context={catalog.context}

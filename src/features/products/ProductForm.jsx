@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import Modal from "../../shared/components/Modal.jsx";
 import FormField from "../../shared/components/FormField.jsx";
-import { createProduct, updateProduct } from "./productApi.js";
+import ImageUploader from "../../shared/components/images/ImageUploader.jsx";
+import { createProduct, updateProduct, saveProductImage, deleteProductImage } from "./productApi.js";
 import { loadCatalogOptions } from "../inventory/inventoryApi.js";
 
 export default function ProductForm({
@@ -26,6 +27,8 @@ export default function ProductForm({
   const [supplierError, setSupplierError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [image, setImage] = useState(undefined);
+  const [savedForRetry, setSavedForRetry] = useState(null);
   const requestInProgress = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -56,6 +59,7 @@ export default function ProductForm({
     requestInProgress.current = true;
     setSubmitting(true);
     setError(null);
+    let savedProduct;
     try {
       const productDetails = {
         name: values.name.trim(),
@@ -65,16 +69,26 @@ export default function ProductForm({
         preferredSupplierId: values.preferredSupplierId || null,
         defaultOrderQuantity: Number(values.defaultOrderQuantity),
       };
-      const savedProduct = editing
+      savedProduct = savedForRetry || (editing
         ? await updateProduct(product.id, {
             ...productDetails,
             active: values.active,
             version: product.version,
           })
-        : await createProduct({ ...productDetails, sku: values.sku.trim() });
-      onSuccess(savedProduct);
+        : await createProduct({ ...productDetails, sku: values.sku.trim() }));
+      if (image !== undefined) {
+        setSavedForRetry(savedProduct);
+        const withImage = image
+          ? await saveProductImage(savedProduct.id, image)
+          : await deleteProductImage(savedProduct.id);
+        onSuccess(withImage);
+      } else {
+        onSuccess(savedProduct);
+      }
     } catch (failure) {
-      setError(failure);
+      setError(savedProduct && image !== undefined
+        ? { ...failure, message: `Product details were saved, but the photo was not. ${failure.message} Retry the photo upload.` }
+        : failure);
       setSubmitting(false);
       if (failure.code === "VERSION_CONFLICT") onConflict?.();
     } finally {
@@ -105,7 +119,7 @@ export default function ProductForm({
           </div>
         )}
         <div className="form-section">
-          <span className="section-label">Product information</span>
+          <span className="section-label">Basic details</span>
           <FormField
             label="Product name"
             name="name"
@@ -134,8 +148,13 @@ export default function ProductForm({
               : "A unique reference for this product. Saved in uppercase."}
           </p>
         </div>
+        <div className="form-section fl-product-photo-section">
+          <span className="section-label">Product image</span>
+          <p className="field-help">Add a photo to help identify this product across your catalogue.</p>
+          <ImageUploader name={values.name || "Product"} initialUrl={product?.imageUrl || ''} onChange={setImage} />
+        </div>
         <div className="form-section">
-          <span className="section-label">Unit & pricing</span>
+          <span className="section-label">Units, pricing & stock preferences</span>
           <FormField
             label="Unit of measure"
             name="unit"
@@ -244,7 +263,9 @@ export default function ProductForm({
             {submitting && <LoaderCircle className="spin" size={17} />}
             {submitting
               ? "Saving…"
-              : editing
+              : savedForRetry
+                ? "Retry photo upload"
+                : editing
                 ? "Save changes"
                 : "Create product"}
           </button>

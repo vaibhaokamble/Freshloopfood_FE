@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import AuthenticationLayout from "./AuthenticationLayout.jsx";
 import { resendVerification, verifyEmail } from "./authApi.js";
 
-export default function EmailVerificationPage({ email: initialEmail, onVerified, onBack, onCodeSent }) {
+export default function EmailVerificationPage({ email: initialEmail, onVerified, onBack, onCodeSent, onCreateStore, onJoin }) {
   const [email, setEmail] = useState(initialEmail || "");
   const [requested, setRequested] = useState(!!initialEmail);
   const [remaining, setRemaining] = useState(initialEmail ? 60 : 0);
@@ -10,6 +10,7 @@ export default function EmailVerificationPage({ email: initialEmail, onVerified,
   const busy = useRef(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [needsAccount, setNeedsAccount] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -31,11 +32,19 @@ export default function EmailVerificationPage({ email: initialEmail, onVerified,
       setEmail(normalized);
       setCode("");
       setRequested(true);
+      setNeedsAccount(false);
       setRemaining(60);
       onCodeSent?.(normalized);
     } catch (failure) {
       setError(failure.message);
       if (failure.code === "OTP_COOLDOWN") setRemaining(60);
+      if (failure.code === "VERIFICATION_NOT_PENDING") {
+        setRequested(false);
+        setNeedsAccount(true);
+        setCode("");
+        setRemaining(0);
+        onCodeSent?.("");
+      }
     } finally {
       busy.current = false;
       setSubmitting(false);
@@ -59,13 +68,17 @@ export default function EmailVerificationPage({ email: initialEmail, onVerified,
     }
   }
 
-  return <AuthenticationLayout><section className="sign-in-card verification-card" aria-labelledby="verify-email-title">
+  return <AuthenticationLayout steps={["Your account", "Verify email", "Sign in"]} currentStep={1}><section className="sign-in-card verification-card" aria-labelledby="verify-email-title">
     <span className="sign-in-kicker">Almost there</span>
-    <h1 id="verify-email-title">Verify your email</h1>
-    <p>{requested ? <>Enter the six-digit code sent to <strong>{email}</strong>. It expires after 10 minutes.</>
+    <h1 tabIndex={-1} id="verify-email-title">{requested ? "Check your inbox." : "Let’s verify your email."}</h1>
+    <p>{requested ? <>Verify <strong>{email}</strong> with the six-digit code from your email. Codes expire after 10 minutes.</>
       : "Enter the email address you used to sign up to request a new verification code."}</p>
     {error && <div className="sign-in-error" role="alert">{error}</div>}
     {notice && <div className="sign-in-notice" role="status">{notice}</div>}
+    {needsAccount && <div className="auth-switch" role="group" aria-label="Account options">
+      {onCreateStore && <p>Store owner? <button type="button" onClick={onCreateStore}>Create a store</button></p>}
+      {onJoin && <p>Staff, supplier or customer? <button type="button" onClick={onJoin}>Create your account</button></p>}
+    </div>}
     {!requested ? <form onSubmit={send}>
       <label htmlFor="recovery-email">Signup email</label>
       <input id="recovery-email" type="email" autoComplete="email" maxLength={254} required
@@ -77,6 +90,7 @@ export default function EmailVerificationPage({ email: initialEmail, onVerified,
       <label htmlFor="verification-code">Verification code</label>
       <input
         id="verification-code"
+        disabled={submitting}
         name="code"
         inputMode="numeric"
         autoComplete="one-time-code"
@@ -95,7 +109,7 @@ export default function EmailVerificationPage({ email: initialEmail, onVerified,
     <p className="auth-switch"><button type="button" onClick={send} disabled={submitting || remaining > 0}>
       {remaining ? `Resend code in ${remaining}s` : "Resend code"}
     </button></p>
-    <p className="field-help">Five incorrect attempts lock the current code. Request a new code to try again.</p>
+    <details className="fl-auth-help"><summary>Can’t find your code?</summary><p className="field-help">Check your spam folder and confirm your email address. Five incorrect attempts lock the current code; request a new code to try again.</p></details>
     <p className="auth-switch"><button type="button" disabled={submitting}
       onClick={() => { setRequested(false); setError(""); setNotice(""); setCode(""); }}>Use another email</button></p>
     </>}

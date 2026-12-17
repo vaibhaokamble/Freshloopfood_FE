@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
 import Modal from "../../shared/components/Modal.jsx";
 import { useCatalog } from "../../shared/hooks/useCatalog.js";
 import { getBatch } from "./inventoryApi.js";
+import { ProductImage } from '../../shared/components/images/ProductImage.jsx';
 import {
   formatBusinessDate,
   formatCurrency,
@@ -95,6 +96,7 @@ export default function BatchDetail({ batchId, parentLabel, onClose, onChanged, 
       )}
       {batch && (
         <>
+          <div className="fl-inventory-detail-product"><ProductImage name={batch.productName} size={80} /><div><strong>{batch.productName}</strong><small>{batch.sku} · {batch.unit} · Batch {batch.batchCode}</small></div></div>
           {notification && (
             <div className="success-notice" role="status">
               {notification}

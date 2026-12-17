@@ -1,0 +1,29 @@
+import { useState } from 'react';
+import { LayoutGrid, List, Search, Plus, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCatalog, useDebouncedValue } from '../../shared/hooks/useCatalog.js';
+import { ProductImage } from '../../shared/components/images/ProductImage.jsx';
+import { StatusBadge } from '../../shared/components/data-display/RetailComponents.jsx';
+import './products.css';
+const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+export default function ProductsPage({ isAdmin, onAdd, onOpen, revision }) {
+  const [view, setView] = useState('grid');
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('');
+  const [sort, setSort] = useState('name');
+  const [page, setPage] = useState(0);
+  const [reload, setReload] = useState(0);
+  const search = useDebouncedValue(query);
+  const { data, loading, error } = useCatalog('products', { q: search, active: status, sort, page, size: 12 }, `${revision}-${reload}`);
+  const products = data?.items || [];
+  return <div className="fl-products">
+    <header className="fl-products-intro"><div><span className="fl-eyebrow">YOUR CATALOGUE</span><h1>Every product, easy to find.</h1><p>Search by name or SKU. Open a product to see its saved details.</p></div>{isAdmin && <button className="button primary" onClick={onAdd}><Plus size={18} />Add product</button>}</header>
+    <div className="fl-products-toolbar"><label className="fl-products-search"><Search size={18} /><input aria-label="Search products by name or SKU" placeholder="Search name or SKU…" value={query} maxLength={100} onChange={event => { setQuery(event.target.value); setPage(0); }} /></label><label>Status<select value={status} onChange={event => { setStatus(event.target.value); setPage(0); }}><option value="">All products</option><option value="true">Active</option><option value="false">Inactive</option></select></label><label>Sort<select value={sort} onChange={event => { setSort(event.target.value); setPage(0); }}><option value="name">Name</option><option value="sku">SKU</option><option value="createdAt">Date added, oldest first</option></select></label><div className="fl-products-views" role="group" aria-label="Catalogue view"><button aria-label="Grid view" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><LayoutGrid size={18} /></button><button aria-label="Table view" aria-pressed={view === 'table'} onClick={() => setView('table')}><List size={18} /></button></div></div>
+    <div className="fl-products-count"><strong>{data?.totalElements ?? '—'}</strong> {data?.totalElements === 1 ? 'product' : 'products'}<button className="text-button" onClick={() => setReload(value => value + 1)} disabled={loading}><RefreshCw size={15} />Refresh</button></div>
+    {error && <div className="fl-products-state" role="alert"><p>Couldn’t load products. {error.message}</p><button className="button secondary" onClick={() => setReload(value => value + 1)}>Try again</button></div>}
+    {loading && <div className="fl-products-state" role="status">Loading products…</div>}
+    {!loading && !error && !products.length && <div className="fl-products-state"><ProductImage name="Groceries" category="Packaged Foods" size={80} /><h2>{query || status ? 'No matching products' : 'Your catalogue is ready to grow'}</h2><p>{query || status ? 'Try a different search or status.' : 'Add your first product to make it available for stock and sales.'}</p>{(query || status) && <button className="button secondary" onClick={() => { setQuery(''); setStatus(''); setPage(0); }}>Clear filters</button>}{!query && !status && isAdmin && <button className="button primary" onClick={onAdd}>Add product</button>}</div>}
+    {!loading && !error && products.length > 0 && (view === 'grid' ? <div className="fl-products-grid">{products.map(product => <button className="fl-products-card" key={product.id} onClick={() => onOpen(product.id)}><ProductImage src={product.imageUrl} name={product.name} size={160} /><span className="fl-products-card-body"><span className="fl-products-card-top"><StatusBadge tone={product.active ? 'success' : 'neutral'}>{product.active ? 'Active' : 'Inactive'}</StatusBadge><small>{product.sku}</small></span><strong>{product.name}</strong><span>{product.unit} · {currency.format(product.sellingPrice)} per {product.unit}</span><small>Reorder at {product.reorderPoint} {product.unit}</small></span></button>)}</div> : <div className="fl-products-table-wrap"><table><thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col">Price</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>{products.map(product => <tr key={product.id}><td><div className="fl-products-table-name"><ProductImage src={product.imageUrl} name={product.name} size={48} /><span><strong>{product.name}</strong><small>{product.unit}</small></span></div></td><td>{product.sku}</td><td>{currency.format(product.sellingPrice)} / {product.unit}</td><td><StatusBadge tone={product.active ? 'success' : 'neutral'}>{product.active ? 'Active' : 'Inactive'}</StatusBadge></td><td><button className="text-button" onClick={() => onOpen(product.id)}>View details</button></td></tr>)}</tbody></table></div>)}
+    {data && data.totalPages > 1 && <nav className="fl-products-pagination" aria-label="Product pages"><span>Page {page + 1} of {data.totalPages}</span><button aria-label="Previous page" disabled={loading || page === 0} onClick={() => setPage(value => value - 1)}><ChevronLeft size={18} /></button><button aria-label="Next page" disabled={loading || page + 1 >= data.totalPages} onClick={() => setPage(value => value + 1)}><ChevronRight size={18} /></button></nav>}
+    <p className="fl-products-note">Add photos when creating or editing products. Products without photos use illustrations.</p>
+  </div>;
+}

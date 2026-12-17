@@ -17,22 +17,24 @@ export const Button = forwardRef(function Button({
   const variants = {
     primary: "button primary",
     secondary: "button secondary",
+    outline: "button secondary",
     ghost: "button ghost",
     danger: "button danger",
     success: "button success",
   };
 
   const sizes = {
-    sm: "px-3 py-1.5 text-xs min-h-[32px] gap-1.5",
-    default: "px-4 py-2 text-sm min-h-[40px] gap-2",
-    lg: "px-6 py-3 text-base min-h-[48px] gap-2.5",
+    sm: { padding: "6px 12px", fontSize: "var(--text-xs)", minHeight: "32px", gap: "6px" },
+    default: { padding: "10px 16px", fontSize: "var(--text-sm)", minHeight: "40px", gap: "8px" },
+    lg: { padding: "12px 24px", fontSize: "var(--text-base)", minHeight: "48px", gap: "10px" },
   };
 
   return (
     <button
       ref={ref}
       type={type}
-      className={`${variants[variant]} ${sizes[size]} ${fullWidth ? "w-full" : ""} ${className}`}
+      className={`${variants[variant]} ${fullWidth ? "button-full" : ""} ${className}`.trim()}
+      style={sizes[size]}
       disabled={disabled || loading}
       {...props}
     >
@@ -64,15 +66,16 @@ export function IconButton({
   };
 
   const sizes = {
-    sm: "p-1.5 min-h-[32px] min-w-[32px]",
-    default: "p-2 min-h-[40px] min-w-[40px]",
-    lg: "p-3 min-h-[48px] min-w-[48px]",
+    sm: { padding: "6px", minHeight: "32px", minWidth: "32px" },
+    default: { padding: "8px", minHeight: "40px", minWidth: "40px" },
+    lg: { padding: "12px", minHeight: "48px", minWidth: "48px" },
   };
 
   return (
     <button
       type="button"
-      className={`${variants[variant]} ${sizes[size]} ${className}`}
+      className={`${variants[variant]} ${className}`.trim()}
+      style={sizes[size]}
       disabled={disabled || loading}
       aria-label={ariaLabel}
       {...props}

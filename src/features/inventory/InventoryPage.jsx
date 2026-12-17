@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { LoaderCircle, ShieldCheck } from "lucide-react";
+import { LoaderCircle, ShieldCheck, Boxes, CircleAlert, PackageX } from "lucide-react";
 import { loadCatalogOptions } from "./inventoryApi.js";
+import { listRecords } from '../../shared/api/httpClient.js';
 import BatchList from "./BatchList.jsx";
 import BatchDetail from "./BatchDetail.jsx";
+import './inventoryWorkspace.css';
 
 export default function InventoryPage({ canManage = true }) {
   const [products, setProducts] = useState(null);
@@ -10,6 +12,20 @@ export default function InventoryPage({ canManage = true }) {
   const [reloadCount, setReloadCount] = useState(0);
   const [revision, setRevision] = useState(0);
   const [selectedBatchId, setSelectedBatchId] = useState(null);
+  const [overview, setOverview] = useState(null);
+  const [overviewError, setOverviewError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    setOverviewError('');
+    Promise.all([
+      listRecords('batches', { page: 0, size: 1, includeEmpty: false }, controller.signal),
+      listRecords('batches', { page: 0, size: 1, includeEmpty: false, status: 'BLOCKED' }, controller.signal),
+      listRecords('batches', { page: 0, size: 1, includeEmpty: true }, controller.signal),
+    ]).then(([stocked, blocked, all]) => {
+      if (!controller.signal.aborted) setOverview({ stocked: stocked.totalElements, blocked: blocked.totalElements, empty: all.totalElements - stocked.totalElements });
+    }).catch(failure => { if (!controller.signal.aborted) setOverviewError(failure.message); });
+    return () => controller.abort();
+  }, [revision, reloadCount]);
   useEffect(() => {
     const controller = new AbortController();
     setError(null);
@@ -43,6 +59,8 @@ export default function InventoryPage({ canManage = true }) {
     );
   return (
     <div className="inventory-page">
+      <div className="fl-inventory-intro"><span className="fl-eyebrow">STOCK CONTROL</span><h1>Know what’s on your shelves.</h1><p>Find a product, check each batch, and review what needs attention.</p></div>
+      {overview ? <div className="fl-inventory-overview" aria-label="Batch overview"><div><Boxes size={20} /><span><strong>{overview.stocked}</strong><small>Batches with stock</small></span></div><div><CircleAlert size={20} /><span><strong>{overview.blocked}</strong><small>Blocked batches with stock</small></span></div><div><PackageX size={20} /><span><strong>{overview.empty}</strong><small>Empty batches in history</small></span></div></div> : overviewError ? <p className="fl-inventory-overview-error" role="alert">Batch overview unavailable. {overviewError}</p> : <p className="fl-inventory-overview-error" role="status">Loading batch overview…</p>}
       <div className="inventory-explainer">
         <ShieldCheck size={24} />
         <div>

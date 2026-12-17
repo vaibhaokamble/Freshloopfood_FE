@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useCatalog } from "../../shared/hooks/useCatalog.js";
 import FormField from "../../shared/components/FormField.jsx";
+import { ProductImage } from '../../shared/components/images/ProductImage.jsx';
+import { StatusBadge } from '../../shared/components/data-display/RetailComponents.jsx';
 import { getBatch, getReceivingContext, loadCatalogOptions } from "../inventory/inventoryApi.js";
 import ReceivingForm from "../inventory/ReceivingForm.jsx";
 import BatchDetail from "../inventory/BatchDetail.jsx";
@@ -133,7 +135,8 @@ export default function PurchaseOrdersPage({ draft, onDraftConsumed, onPendingCh
     setExportPreview(null);
   }
 
-  return <div className="purchase-orders-page">
+  return <div className="purchase-orders-page fl-purchasing">
+    <header className="fl-purchasing-intro"><span className="fl-eyebrow">PURCHASING WORKSPACE</span><h1>Orders and deliveries, together.</h1><p>Create an order, then track what has arrived and what remains.</p></header>
     {notice && <div className="success-notice" role="status">{notice}</div>}
     {error && <div className="error-notice" role="alert">{error.message}</div>}
     {draft?.batchId && <div className="success-notice purchase-order-draft-notice" role="status">
@@ -186,7 +189,7 @@ export default function PurchaseOrdersPage({ draft, onDraftConsumed, onPendingCh
     />}
     <section className="catalog-panel" aria-label="Purchase order history">
       <div className="panel-heading purchase-order-history-heading">
-        <h2>Purchase orders</h2>
+        <h2>Purchase orders {orders.data && <small>· {orders.data.totalElements} matching</small>}</h2>
         <div className="purchase-order-actions">
         <label className="purchase-order-filter"><input type="checkbox" checked={openOnly} onChange={event => {
           setOpenOnly(event.target.checked); setPage(0);
@@ -226,9 +229,9 @@ export default function PurchaseOrdersPage({ draft, onDraftConsumed, onPendingCh
           <tbody>{orders.data.items.map(order => <tr key={order.id}>
             <td><button type="button" className="text-button purchase-order-reference" disabled={opening || pending || !!selected || !!cancelling}
               aria-label={`View details for ${order.reference}`} onClick={() => setDetailOrderId(order.id)}>{order.reference}</button><br />{order.supplierName}</td>
-            <td>{order.productName}<br /><small>{order.sku} · {order.unit}</small></td>
+            <td><div className="fl-purchasing-product"><ProductImage name={order.productName} size={48} /><span><strong>{order.productName}</strong><small>{order.sku} · {order.unit}</small></span></div></td>
             <td>{order.orderedQuantity}</td><td>{order.receivedQuantity}</td><td>{order.cancelledQuantity ?? 0}</td><td>{order.remainingQuantity}</td>
-            <td>{statusLabels[order.status]}{order.status === "CANCELLED" && <details className="purchase-order-cancellation">
+            <td><StatusBadge tone={order.status === 'RECEIVED' ? 'success' : order.status === 'CANCELLED' ? 'neutral' : order.status === 'PARTIALLY_RECEIVED' ? 'warning' : 'info'}>{statusLabels[order.status]}</StatusBadge><div className="fl-purchasing-progress"><progress max={order.orderedQuantity} value={order.receivedQuantity} aria-label={`${order.receivedQuantity} of ${order.orderedQuantity} ${order.unit} received`} /><small>{order.receivedQuantity} of {order.orderedQuantity} received</small></div>{order.status === "CANCELLED" && <details className="purchase-order-cancellation">
               <summary>Cancellation details</summary><p>{order.cancellationReason}</p>
               <small>{order.cancelledByLabel} · {new Date(order.cancelledAt).toLocaleString("en-IN")}</small>
             </details>}</td>
@@ -310,6 +313,7 @@ function PurchaseOrderForm({ catalog, disabled, initialProductId, initialSupplie
     <div className="purchase-order-review">
       {error && <div className="error-notice" role="alert">{error.message}{uncertain && <p>The outcome is unconfirmed. Retry this same order before leaving.</p>}</div>}
       <p>Check these details before creating the order. No stock changes until a delivery is received.</p>
+      <div className="fl-purchasing-product"><ProductImage name={reviewProduct?.name || 'Product'} size={64} /><strong>{reviewProduct?.name}</strong></div>
       <dl className="detail-list">
         <div><dt>Reference</dt><dd>{review.reference}</dd></div>
         <div><dt>Product</dt><dd>{reviewProduct?.name || review.productId}</dd></div>
@@ -323,14 +327,19 @@ function PurchaseOrderForm({ catalog, disabled, initialProductId, initialSupplie
     </div>
   </section>;
   return <section className="catalog-panel receiving-form-panel" aria-labelledby="purchase-order-heading">
-    <div className="panel-heading"><h2 id="purchase-order-heading">Create purchase order</h2></div>
+    <div className="panel-heading"><div><span className="fl-eyebrow">NEW ORDER</span><h2 id="purchase-order-heading">Create purchase order</h2><p>Choose a supplier and product, then review before saving.</p></div></div>
     <form className="receiving-form purchase-order-form" onSubmit={reviewOrder}>
       {error && <div className="error-notice" role="alert">{error.message}
         {uncertain && <p>The outcome is unconfirmed. Retry this same order before leaving.</p>}</div>}
       <fieldset disabled={disabled || submitting || uncertain}><div className="receipt-fields">
-        <FormField label="Order reference" name="reference" required maxLength={80} value={values.reference}
-          onChange={change} placeholder="e.g. PO-2026-001" error={fields.reference} />
-        <div className="form-field"><label htmlFor="order-product">Product</label>
+        <div className="form-field"><label htmlFor="order-supplier">1 · Supplier</label>
+          <div className={"select-wrap" + (fields.supplierId ? " is-invalid" : "")}>
+          <select id="order-supplier" name="supplierId" required value={values.supplierId} onChange={change}
+            aria-invalid={!!fields.supplierId} aria-describedby={fields.supplierId ? "order-supplier-error" : undefined}>
+            <option value="">Choose a supplier</option>{catalog.suppliers.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select><ChevronDown size={14} aria-hidden="true" /></div>
+          {fields.supplierId && <p className="field-error" id="order-supplier-error">{fields.supplierId}</p>}</div>
+        <div className="form-field"><label htmlFor="order-product">2 · Product</label>
           <div className={"select-wrap" + (fields.productId ? " is-invalid" : "")}>
           <select id="order-product" name="productId" required value={values.productId} onChange={change}
             disabled={Boolean(initialProductId)}
@@ -338,15 +347,11 @@ function PurchaseOrderForm({ catalog, disabled, initialProductId, initialSupplie
             <option value="">Choose a product</option>{catalog.products.filter(p => p.active).map(p => <option key={p.id} value={p.id}>{p.name} · {p.sku}</option>)}
           </select><ChevronDown size={14} aria-hidden="true" /></div>
           {fields.productId && <p className="field-error" id="order-product-error">{fields.productId}</p>}</div>
-        <div className="form-field"><label htmlFor="order-supplier">Supplier</label>
-          <div className={"select-wrap" + (fields.supplierId ? " is-invalid" : "")}>
-          <select id="order-supplier" name="supplierId" required value={values.supplierId} onChange={change}
-            aria-invalid={!!fields.supplierId} aria-describedby={fields.supplierId ? "order-supplier-error" : undefined}>
-            <option value="">Choose a supplier</option>{catalog.suppliers.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select><ChevronDown size={14} aria-hidden="true" /></div>
-          {fields.supplierId && <p className="field-error" id="order-supplier-error">{fields.supplierId}</p>}</div>
-        <FormField label={`Quantity ordered${product ? ` (${product.unit})` : ""}`} name="quantity" type="number" required min="1" max="1000000" step="1"
+        {product && <div className="fl-purchasing-selected-product"><ProductImage src={product.imageUrl} name={product.name} size={64} /><span><strong>{product.name}</strong><small>{product.sku} · {product.unit}</small></span></div>}
+        <FormField label={`3 · Quantity ordered${product ? ` (${product.unit})` : ""}`} name="quantity" type="number" required min="1" max="1000000" step="1"
           value={values.quantity} onChange={change} error={fields.quantity} />
+        <FormField label="4 · Order reference" name="reference" required maxLength={80} value={values.reference}
+          onChange={change} placeholder="e.g. PO-2026-001" error={fields.reference} />
       </div></fieldset>
       <div className="receiving-footer"><p>References are unique and saved in uppercase. Inventory changes only when a delivery is received.</p>
         <button className="button primary" disabled={disabled || submitting}>Review purchase order</button></div>

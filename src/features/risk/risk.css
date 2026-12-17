@@ -199,3 +199,13 @@
   .alert-card h3 { font-size: 13px; }
   .alert-card .row-action { white-space: nowrap; }
 }
+.fl-module-intro h1 { margin:6px 0; font-size:clamp(24px,3vw,34px); letter-spacing:-.04em }
+.fl-module-intro p { margin:0; color:var(--text-secondary); font-size:13px }
+.fl-risk-workspace { font-family:var(--font-body,Manrope,sans-serif); min-width:0 }
+.fl-risk-workspace .table-region { overflow-x:auto }
+.fl-risk-workspace .table-region table { min-width:850px }
+.fl-risk-product { display:flex; align-items:center; gap:10px; min-width:0 }
+.fl-risk-product strong, .fl-risk-product small { display:block }
+.fl-risk-product small, .fl-risk-suggestion { margin-top:5px; color:var(--text-secondary); font-size:11px; font-weight:400; white-space:normal }
+.fl-risk-suggestion { display:block; max-width:20ch }
+.fl-risk-product h3 { margin:0 }

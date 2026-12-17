@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import FormField from "../../shared/components/FormField.jsx";
 import Modal from "../../shared/components/Modal.jsx";
+import { ProductImage } from '../../shared/components/images/ProductImage.jsx';
 import { receiveStock } from "./inventoryApi.js";
 import {
   formatBusinessDate,
@@ -153,6 +154,7 @@ export default function ReceivingForm({
         </div>
         <span className="store-timezone">{context.timezone}</span>
       </div>
+      {purchaseOrder && <div className="fl-receiving-order-context"><strong>Receiving against {purchaseOrder.reference}</strong><span>{purchaseOrder.orderedQuantity} ordered · {purchaseOrder.receivedQuantity} received · {purchaseOrder.remainingQuantity} {purchaseOrder.unit} remaining</span></div>}
       {savedReceipt && (
         <div className="success-notice" role="status">
           <CircleCheck size={21} />
@@ -205,6 +207,7 @@ export default function ReceivingForm({
           )}
           <fieldset disabled={submitting || uncertain}>
             <div className="receipt-fields">
+              <div className="fl-receiving-step">1 <span>Identify the delivery</span></div>
               <div className="form-field">
                 <label htmlFor="receipt-product">Product</label>
                 <div className="select-wrap">
@@ -247,6 +250,8 @@ export default function ReceivingForm({
                   <ChevronDown size={14} />
                 </div>
               </div>
+              {product && <div className="fl-receiving-selected-product"><ProductImage src={product.imageUrl} name={product.name} size={64} /><div><strong>{product.name}</strong><small>{product.sku} · {product.unit}</small></div></div>}
+              <div className="fl-receiving-step">2 <span>Count and identify the batch</span></div>
               <FormField
                 label="Batch code"
                 name="batchCode"
@@ -287,6 +292,7 @@ export default function ReceivingForm({
                   Use the delivery cost. Free stock can have a cost of ₹0.00.
                 </p>
               </div>
+              <div className="fl-receiving-step">3 <span>Check delivery dates</span></div>
               <FormField
                 label="Received date"
                 name="receivedOn"
@@ -337,6 +343,7 @@ export default function ReceivingForm({
               )}
             </div>
           )}
+          <div className="fl-receiving-review-product"><ProductImage name={product?.name || 'Product'} size={64} /><strong>{product?.name}</strong></div>
           <dl className="detail-list receipt-review">
             {purchaseOrder && <div><dt>Purchase order</dt><dd>{purchaseOrder.reference}</dd></div>}
             <div>

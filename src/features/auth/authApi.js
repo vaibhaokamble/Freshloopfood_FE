@@ -2,13 +2,13 @@ import { ApiError, apiRequest, clearCsrfDetails, getCsrfDetails } from "../../sh
 
 export function currentUser(signal) { return apiRequest("/auth/me", { signal }); }
 
-export async function signIn(username, password) {
+export async function signIn(username, password, access = "") {
   const csrf = await getCsrfDetails();
   const response = await fetch("/api/v1/auth/login", {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/x-www-form-urlencoded", [csrf.headerName]: csrf.token },
-    body: new URLSearchParams({ username, password }),
+    body: new URLSearchParams({ username, password, access }),
   });
   const payload = await response.json();
   if (!response.ok) throw new ApiError(payload.message || "Sign in failed.", payload.code, [], response.status);

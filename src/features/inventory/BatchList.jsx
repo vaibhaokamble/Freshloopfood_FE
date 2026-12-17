@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { useCatalog } from "../../shared/hooks/useCatalog.js";
 import { formatBusinessDate, formatEligibility } from "./formatters.js";
+import { ProductImage } from '../../shared/components/images/ProductImage.jsx';
+import { StatusBadge } from '../../shared/components/data-display/RetailComponents.jsx';
 
 export default function BatchList({
   products,
@@ -30,7 +32,7 @@ export default function BatchList({
   );
   return (
     <section
-      className="catalog-panel batch-panel"
+      className="catalog-panel batch-panel fl-inventory-batches"
       aria-labelledby="batch-heading"
     >
       <div className="panel-heading">
@@ -49,10 +51,7 @@ export default function BatchList({
         </button>
       </div>
       <div className="batch-toolbar">
-        <p>
-          Earliest expiry first. Physical quantities include stock that has
-          reached its expiry date.
-        </p>
+        <p>Earliest expiry first. Physical stock includes batches that cannot be sold.</p>
         <div className="batch-filters">
           <div className="select-wrap">
             <select
@@ -160,8 +159,8 @@ export default function BatchList({
                       className="batch-name"
                       onClick={() => onViewBatch(batch.id)}
                     >
-                      <strong>{batch.productName}</strong>
-                      <span>{batch.batchCode}</span>
+                      <ProductImage name={batch.productName} size={48} />
+                      <span className="fl-inventory-product-copy"><strong>{batch.productName}</strong><small>{batch.sku} · Batch {batch.batchCode}</small></span>
                     </button>
                   </td>
                   <td>{batch.supplierName}</td>
@@ -171,26 +170,10 @@ export default function BatchList({
                   </td>
                   <td>{formatBusinessDate(batch.expiresOn)}</td>
                   <td>
-                    <span
-                      className={
-                        "status " +
-                        (batch.status === "ACTIVE" ? "active" : "inactive")
-                      }
-                    >
-                      {batch.status === "ACTIVE" ? "Active" : "Blocked"}
-                    </span>
+                    <StatusBadge tone={batch.status === 'ACTIVE' ? 'success' : 'warning'}>{batch.status === 'ACTIVE' ? 'Active' : 'Blocked'}</StatusBadge>
                   </td>
                   <td>
-                    <span
-                      className={
-                        "status " +
-                        (batch.eligibility === "ELIGIBLE"
-                          ? "active"
-                          : "inactive")
-                      }
-                    >
-                      {formatEligibility(batch.eligibility)}
-                    </span>
+                    <StatusBadge tone={batch.eligibility === 'ELIGIBLE' ? 'success' : batch.eligibility === 'DATE_INELIGIBLE' ? 'danger' : 'warning'}>{formatEligibility(batch.eligibility)}</StatusBadge>
                   </td>
                   <td>
                     <button

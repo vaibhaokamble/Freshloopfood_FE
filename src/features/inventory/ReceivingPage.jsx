@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, ClipboardList, PackagePlus, ArrowUpRight } from "lucide-react";
 import { getReceivingContext, loadCatalogOptions } from "./inventoryApi.js";
 import ReceivingForm from "./ReceivingForm.jsx";
 import BatchList from "./BatchList.jsx";
 import BatchDetail from "./BatchDetail.jsx";
+import './receivingWorkspace.css';
 
-export default function ReceivingPage({ onReceived, onPendingChange }) {
+export default function ReceivingPage({ onReceived, onPendingChange, onNavigate }) {
   const [catalog, setCatalog] = useState(null);
   const [error, setError] = useState(null);
   const [reloadCount, setReloadCount] = useState(0);
   const [revision, setRevision] = useState(0);
   const [selectedBatchId, setSelectedBatchId] = useState(null);
+  const [directOpen, setDirectOpen] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     setError(null);
@@ -58,9 +60,13 @@ export default function ReceivingPage({ onReceived, onPendingChange }) {
     );
 
   return (
-    <div className="receiving-page">
-      <p className="field-help">For a planned delivery, use Purchase orders → Receive delivery to check the ordered quantity.</p>
-      <ReceivingForm
+    <div className="receiving-page fl-receiving">
+      <header className="fl-receiving-intro"><span className="fl-eyebrow">DELIVERIES</span><h1>What are you receiving today?</h1><p>Choose the right path so quantities are checked against the correct record.</p></header>
+      <div className="fl-receiving-choices" role="group" aria-label="Receiving method">
+        <button type="button" onClick={() => onNavigate('purchase-orders')}><ClipboardList size={24} /><span><strong>Receive against an order</strong><small>Match a planned delivery to its remaining quantity.</small></span><ArrowUpRight size={18} /></button>
+        <button type="button" aria-pressed={directOpen} onClick={() => setDirectOpen(true)}><PackagePlus size={24} /><span><strong>Receive direct stock</strong><small>Record a delivery without a purchase order.</small></span><ArrowUpRight size={18} /></button>
+      </div>
+      {directOpen && <ReceivingForm
         context={catalog.context}
         products={catalog.products}
         suppliers={catalog.suppliers}
@@ -70,7 +76,7 @@ export default function ReceivingPage({ onReceived, onPendingChange }) {
           onReceived();
         }}
         onViewBatch={setSelectedBatchId}
-      />
+      />}
       <BatchList
         products={catalog.products}
         revision={revision}

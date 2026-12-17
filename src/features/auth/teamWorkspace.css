@@ -1,0 +1,8 @@
+.fl-team { display:grid; gap:18px; font-family:var(--font-body,Manrope,sans-serif) }
+.fl-team .access-card { border:1px solid var(--border); border-radius:14px; background:#fff }
+.fl-team .access-card h2 { font-size:18px; letter-spacing:-.02em }
+.fl-team-person { display:flex; align-items:center; gap:10px; min-width:0 }
+.fl-team-person > span:last-child { min-width:0 }
+.fl-team-avatar { display:grid; place-items:center; flex:0 0 40px; width:40px; height:40px; border-radius:50%; background:#e7f4ef; color:#134e4a; font-size:12px; font-weight:800 }
+.fl-team .access-row p { overflow-wrap:anywhere }
+@media(max-width:600px) { .fl-team .access-row { align-items:start; flex-wrap:wrap; gap:10px } }

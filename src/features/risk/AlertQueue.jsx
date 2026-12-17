@@ -3,6 +3,7 @@ import { BellRing, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { formatBusinessDate } from "../inventory/formatters.js";
 import { listAlerts } from "./alertApi.js";
 import AlertDetail, { alertTypeLabels } from "./AlertDetail.jsx";
+import { ProductImage } from '../../shared/components/images/ProductImage.jsx';
 
 export default function AlertQueue({ analysisRevision, timezone, hasAnalysis, onNavigate }) {
   const [filters, setFilters] = useState({ type: "", status: "", includeClosed: false, page: 0 });
@@ -89,7 +90,7 @@ export default function AlertQueue({ analysisRevision, timezone, hasAnalysis, on
             <article className="alert-card" key={alert.id}>
               <div className="alert-card-leading">
                 <span className="alert-type">{alertTypeLabels[alert.type]}</span>
-                <h3>{alert.productName}</h3>
+                <div className="fl-risk-product"><ProductImage name={alert.productName} size={48} /><h3>{alert.productName}</h3></div>
                 <p>Batch {alert.batchCode} · {alert.sku}</p>
               </div>
               <div className="alert-card-meta">

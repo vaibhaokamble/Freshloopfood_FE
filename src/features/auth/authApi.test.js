@@ -43,6 +43,17 @@ test("resend exposes backend cooldown errors without reporting success", async (
     error.code === "OTP_COOLDOWN" && error.status === 429 && error.message === "Wait 60 seconds.");
 });
 
+test("resend preserves the account-not-pending error so the screen can return to signup", async t => {
+  const originalFetch = globalThis.fetch;
+  clearCsrfDetails();
+  t.after(() => { globalThis.fetch = originalFetch; clearCsrfDetails(); });
+  globalThis.fetch = async url => url.endsWith("/csrf")
+    ? Response.json({ headerName: "X-CSRF-TOKEN", token: "test-token" })
+    : Response.json({ code: "VERIFICATION_NOT_PENDING", message: "Sign in or create your account first." }, { status: 409 });
+  await assert.rejects(resendVerification("unregistered@example.test"), error =>
+    error.code === "VERIFICATION_NOT_PENDING" && error.status === 409);
+});
+
 test("password reset uses distinct endpoints and includes code and confirmation", async (t) => {
   const originalFetch = globalThis.fetch;
   clearCsrfDetails();
@@ -67,5 +78,18 @@ test("password reset uses distinct endpoints and includes code and confirmation"
     assert.equal(call.options.headers["X-CSRF-TOKEN"], "test-token");
     assert.equal(call.options.method, "POST");
     assert.equal(call.options.credentials, "same-origin");
+  }
+});
+
+test("password reset preserves unavailable-account and mail-delivery errors", async t => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; clearCsrfDetails(); });
+  for (const [status, code] of [[409, "PASSWORD_RESET_UNAVAILABLE"], [503, "MAIL_UNAVAILABLE"]]) {
+    clearCsrfDetails();
+    globalThis.fetch = async url => url.endsWith("/csrf")
+      ? Response.json({ headerName: "X-CSRF-TOKEN", token: "test-token" })
+      : Response.json({ code, message: "Reset request failed" }, { status });
+    await assert.rejects(requestPasswordReset("owner@example.test"), failure =>
+      failure.status === status && failure.code === code);
   }
 });

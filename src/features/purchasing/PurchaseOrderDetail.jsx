@@ -2,6 +2,7 @@ import { useState } from "react";
 import Modal from "../../shared/components/Modal.jsx";
 import { useCatalog } from "../../shared/hooks/useCatalog.js";
 import BatchDetail from "../inventory/BatchDetail.jsx";
+import { ProductImage } from '../../shared/components/images/ProductImage.jsx';
 import { formatBusinessDate, formatCurrency } from "../inventory/formatters.js";
 import { downloadCsv, toCsv } from "./purchaseOrderCsv.js";
 
@@ -32,6 +33,7 @@ export default function PurchaseOrderDetail({ orderId, onClose, onChanged }) {
       {loading ? <p role="status">Loading order and deliveries…</p> : error ? <div className="error-notice" role="alert">
         <p>{error.message}</p><button type="button" className="text-button" onClick={() => setRevision(v => v + 1)}>Try again</button>
       </div> : order && <>
+        <div className="fl-purchasing-detail-product"><ProductImage name={order.productName} size={80} /><div><strong>{order.productName}</strong><small>{order.sku} · {order.unit} · {order.supplierName}</small></div></div>
         <div className="purchase-order-detail-actions"><button type="button" className="button secondary" onClick={exportOrder} disabled={auditLoading}>Export order CSV</button></div>
         <dl className="detail-list">
           <div><dt>Order reference</dt><dd>{order.reference}</dd></div>

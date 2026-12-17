@@ -82,3 +82,25 @@
   .purchase-order-form .receipt-fields { grid-template-columns: 1fr; gap: 20px; }
   .purchase-order-export-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.fl-purchasing { font-family:var(--font-body,Manrope,sans-serif); min-width:0 }
+.fl-purchasing-intro h1 { margin:6px 0; font-size:clamp(24px,3vw,34px); letter-spacing:-.04em }
+.fl-purchasing-intro p { margin:0; color:var(--text-secondary); font-size:13px }
+.fl-purchasing .panel-heading h2 small { color:var(--text-secondary); font-size:12px; font-weight:500 }
+.fl-purchasing .receiving-form-panel { border-radius:16px; border-color:var(--border); background:#fff }
+.fl-purchasing .receiving-form-panel .panel-heading p { margin:6px 0 0; color:var(--text-secondary); font-size:12px }
+.fl-purchasing .purchase-order-form .receipt-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:16px }
+.fl-purchasing-selected-product, .fl-purchasing-detail-product { display:flex; align-items:center; gap:12px; min-width:0; padding:10px; border:1px solid var(--border); border-radius:10px; background:#f7f9f6 }
+.fl-purchasing-selected-product strong, .fl-purchasing-detail-product strong { display:block; font-size:13px }
+.fl-purchasing-selected-product small, .fl-purchasing-detail-product small { display:block; margin-top:4px; color:var(--text-secondary); font-size:11px }
+.fl-purchasing-detail-product { margin-bottom:18px }
+.fl-purchasing-product { display:flex; align-items:center; gap:10px; min-width:180px; margin-bottom:10px }
+.fl-purchasing-product strong { display:block; font-size:12px }
+.fl-purchasing-product small { display:block; margin-top:3px; color:var(--text-secondary); font-size:11px }
+.fl-purchasing-progress { display:grid; gap:4px; margin-top:8px; min-width:120px }
+.fl-purchasing-progress progress { width:100%; height:8px; accent-color:#0f766e }
+.fl-purchasing-progress small { color:var(--text-secondary); font-size:10px }
+.fl-purchasing .purchase-order-table { width:100%; overflow-x:auto }
+.fl-purchasing .purchase-order-table table { min-width:900px }
+.fl-purchasing .purchase-order-row-actions { gap:6px }
+.fl-purchasing .purchase-order-row-actions .button { min-height:36px }
+@media(max-width:700px) { .fl-purchasing .purchase-order-form .receipt-fields { grid-template-columns:1fr } .fl-purchasing-product { min-width:0 } }

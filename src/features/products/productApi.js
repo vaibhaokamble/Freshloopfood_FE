@@ -17,3 +17,13 @@ export function updateProduct(productId, updateProductRequest) {
     body: updateProductRequest,
   });
 }
+
+export function saveProductImage(productId, image) {
+  const body = new FormData();
+  body.append("file", image, "product.jpg");
+  return apiRequest(`/products/${productId}/image`, { method: "PUT", body });
+}
+
+export function deleteProductImage(productId) {
+  return apiRequest(`/products/${productId}/image`, { method: "DELETE" });
+}

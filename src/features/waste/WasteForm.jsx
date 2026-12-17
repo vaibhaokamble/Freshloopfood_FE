@@ -8,6 +8,7 @@ import { recordWaste } from "./wasteApi.js";
 import { wasteReasonLabels } from "./wasteFormatters.js";
 import WasteConfirmation from "./WasteConfirmation.jsx";
 import WasteSummary from "./WasteSummary.jsx";
+import { ProductImage } from '../../shared/components/images/ProductImage.jsx';
 
 const emptyDraft = { productId: "", batchId: "", quantity: "", reason: "", note: "" };
 
@@ -35,6 +36,7 @@ export default function WasteForm({
   const pending = submitting || uncertain;
   const batches = batchCatalog?.batches ?? [];
   const batch = batches.find((option) => option.id === batchId);
+  const selectedProduct = products.find(option => option.id === productId);
   const expired = batch && batch.expiresOn <= batchCatalog.context.businessDate;
   const maxQuantity = batch ? Math.min(batch.availableQuantity, 1000000) : 1000000;
 
@@ -228,6 +230,7 @@ export default function WasteForm({
                 </select>
               </div>
             </div>
+            {selectedProduct && <div className="fl-waste-product"><ProductImage name={selectedProduct.name} size={80} /><span><strong>{selectedProduct.name}</strong><small>{selectedProduct.sku} · {selectedProduct.unit}</small></span></div>}
             {productId && !batchCatalog && !batchError && (
               <p className="availability-loading" role="status">
                 <LoaderCircle size={16} className="spin" /> Loading physical stock…

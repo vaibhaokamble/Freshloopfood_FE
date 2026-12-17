@@ -1,0 +1,13 @@
+.fl-waste-workspace { display:grid; gap:20px; min-width:0; font-family:var(--font-body,Manrope,sans-serif) }
+.fl-waste-insights { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px }
+.fl-waste-insight { display:grid; align-content:start; gap:8px; min-width:0; min-height:120px; padding:16px; border:1px solid var(--border); border-radius:13px; background:#fff }
+.fl-waste-insight span { color:var(--text-secondary); font-size:11px }
+.fl-waste-insight strong { font-size:19px; overflow-wrap:anywhere }
+.fl-waste-insight small { color:var(--text-secondary); font-size:10px; line-height:1.4 }
+.fl-waste-insights > p { grid-column:1/-1; margin:0; font-size:11px }
+.fl-waste-product { display:flex; align-items:center; gap:12px; padding:12px; margin:12px 0; border-radius:10px; background:#f1f8f4 }
+.fl-waste-product strong, .fl-waste-product small { display:block }
+.fl-waste-product strong { font-size:13px }
+.fl-waste-product small { margin-top:4px; color:var(--text-secondary); font-size:11px }
+@media(max-width:900px) { .fl-waste-insights { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:470px) { .fl-waste-insights { grid-template-columns:1fr } }

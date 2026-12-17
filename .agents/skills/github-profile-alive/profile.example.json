@@ -1,0 +1,25 @@
+{
+  "username": "YOUR_USERNAME",
+  "name": "Your Name",
+  "accent": "#d7ff3c",
+  "roles": ["Software engineer", "building AI tools", "open source"],
+  "chips": ["@your_handle", "shipping in public"],
+  "headlines": [
+    "I build tools that make engineering visible.",
+    "Open source: project-one, project-two.",
+    "Currently learning distributed systems."
+  ],
+  "about": "One short paragraph about you: what you build, what you care about, and what people can find in your repos. Keep it true and specific.",
+  "now": "building project-one and learning Rust.",
+  "links": [
+    {"kind": "linkedin", "label": "LinkedIn", "handle": "in/your-name", "url": "https://www.linkedin.com/in/your-name/"},
+    {"kind": "x", "label": "X", "handle": "@your_handle", "url": "https://x.com/your_handle"},
+    {"kind": "website", "label": "Website", "handle": "yourname.dev", "url": "https://yourname.dev"}
+  ],
+  "work_subtitle": "things I built",
+  "projects": [
+    {"repo": "project-one", "description": "What it does, in one sentence a stranger understands.", "language": "TypeScript", "language_color": "#3178c6"},
+    {"repo": "project-two", "description": "What it does, in one sentence.", "language": "Python", "language_color": "#3572A5"}
+  ],
+  "tools": ["ts", "py", "react", "nodejs", "docker", "postgres"]
+}

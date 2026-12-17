@@ -20,7 +20,7 @@ export default function SaleSummary({ sale }) {
           <dd>{sale.sku}</dd>
         </div>
         <div>
-          <dt>Captured unit price</dt>
+          <dt>Price per unit at sale</dt>
           <dd>{formatCurrency(sale.unitPrice)}</dd>
         </div>
         <div>
@@ -28,7 +28,7 @@ export default function SaleSummary({ sale }) {
           <dd>{sale.actorLabel}</dd>
         </div>
       </dl>
-      <h3 className="movement-heading">Confirmed batch allocation</h3>
+      <h3 className="movement-heading">Batches used · earliest expiry first (FEFO)</h3>
       <ol className="sale-allocation-list">
         {sale.allocations.map((allocation) => (
           <li key={allocation.batchId}>

@@ -1,24 +1,17 @@
 import { useEffect, useState, useCallback } from "react";
+import ApplicationShell from "./layouts/ApplicationShell.jsx";
+import { canNavigate } from "./navigation/workspaceNavigation.js";
 import {
   ArrowDownUp,
   Box,
-  Boxes,
-  ChartNoAxesCombined,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleAlert,
-  CircleCheck,
-  ClipboardPlus,
-  Leaf,
   LoaderCircle,
   Package,
   Plus,
   RefreshCw,
   Search,
-  Sprout,
-  ShoppingBag,
-  Trash2,
   Truck,
   X,
 } from "lucide-react";
@@ -26,10 +19,13 @@ import { listRecords } from "../shared/api/httpClient.js";
 import { useCatalog, useDebouncedValue } from "../shared/hooks/useCatalog.js";
 import ProductForm from "../features/products/ProductForm.jsx";
 import ProductDetail from "../features/products/ProductDetail.jsx";
+import ProductsPage from "../features/products/ProductsPage.jsx";
 import SupplierForm from "../features/suppliers/SupplierForm.jsx";
 import SupplierDetail from "../features/suppliers/SupplierDetail.jsx";
+import SuppliersPage from "../features/suppliers/SuppliersPage.jsx";
 import CatalogDeleteConfirmation from "../shared/components/CatalogDeleteConfirmation.jsx";
 import ReceivingPage from "../features/inventory/ReceivingPage.jsx";
+import SupplierReturnsPage from '../features/inventory/SupplierReturnsPage.jsx';
 import PurchaseOrdersPage from "../features/purchasing/PurchaseOrdersPage.jsx";
 import InventoryPage from "../features/inventory/InventoryPage.jsx";
 import SalesPage from "../features/sales/SalesPage.jsx";
@@ -40,8 +36,12 @@ import SignInPage from "../features/auth/SignInPage.jsx";
 import SignUpPage from "../features/auth/SignUpPage.jsx";
 import EmailVerificationPage from "../features/auth/EmailVerificationPage.jsx";
 import PasswordResetPage from "../features/auth/PasswordResetPage.jsx";
+import JoinAccountPage from "../features/auth/JoinAccountPage.jsx";
+import TeamPage from "../features/auth/TeamPage.jsx";
+import AccountPortal from "../features/auth/AccountPortal.jsx";
+import AuthenticationLayout from "../features/auth/AuthenticationLayout.jsx";
 import { currentUser, signOut } from "../features/auth/authApi.js";
-import { Breadcrumb, PageHeader } from "../shared/components/PageHeader.jsx";
+import { PageHeader } from "../shared/components/PageHeader.jsx";
 import { ToastContainer } from "../shared/components/Toast.jsx";
 
 const currency = new Intl.NumberFormat("en-IN", {
@@ -68,8 +68,11 @@ export default function App() {
   const [checking, setChecking] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [authNotice, setAuthNotice] = useState("");
+  const [joinLink, setJoinLink] = useState(() => window.location.hash);
   const [verificationEmail, setVerificationEmail] = useState(pendingVerificationEmail);
-  const [authenticationView, setAuthenticationView] = useState(() => pendingVerificationEmail() ? "verifyEmail" : "signIn");
+  const [authenticationView, setAuthenticationView] = useState(() =>
+    /(?:^|&)(invite|store)=/.test(window.location.hash.slice(1)) ? "join"
+      : pendingVerificationEmail() ? "verifyEmail" : "signIn");
 
   function rememberVerification(email) {
     setVerificationEmail(email);
@@ -83,29 +86,60 @@ export default function App() {
     currentUser(AbortSignal.timeout(5000)).then(setUser).catch(() => setUser(null)).finally(() => setChecking(false));
     const expire = () => { setUser(null); setSessionExpired(true); };
     window.addEventListener("freshloop:session-expired", expire);
-    return () => window.removeEventListener("freshloop:session-expired", expire);
+    const openJoinLink = () => {
+      if (/(?:^|&)(invite|store)=/.test(window.location.hash.slice(1))) {
+        setJoinLink(window.location.hash);
+        setAuthenticationView("join");
+      }
+    };
+    window.addEventListener("hashchange", openJoinLink);
+    return () => {
+      window.removeEventListener("freshloop:session-expired", expire);
+      window.removeEventListener("hashchange", openJoinLink);
+    };
   }, []);
 
   if (checking) return <div className="sign-in-loading" role="status">Opening FreshLoop…</div>;
+  if (!user && authenticationView === "join") return <JoinAccountPage key={joinLink}
+    onRegistered={({ email }) => { rememberVerification(email); setAuthenticationView("verifyEmail"); }}
+    onBack={() => setAuthenticationView("signIn")} />;
   if (!user && authenticationView === "signUp") return <SignUpPage
     onSignedUp={({ email }) => { rememberVerification(email); setSessionExpired(false); setAuthenticationView("verifyEmail"); }}
     onSignIn={() => setAuthenticationView("signIn")} />;
   if (!user && authenticationView === "verifyEmail") return <EmailVerificationPage
     email={verificationEmail}
     onCodeSent={rememberVerification}
-    onVerified={() => { rememberVerification(""); setAuthenticationView("signIn"); }}
+    onCreateStore={() => { rememberVerification(""); setAuthenticationView("signUp"); }}
+    onJoin={() => { rememberVerification(""); setAuthenticationView("join"); }}
+    onVerified={() => { rememberVerification(""); setAuthNotice("Your email is verified. Sign in to get started."); setAuthenticationView("signIn"); }}
     onBack={() => { rememberVerification(""); setAuthenticationView("signIn"); }} />;
   if (!user && authenticationView === "passwordReset") return <PasswordResetPage
     onComplete={message => { rememberVerification(""); setSessionExpired(false); setAuthNotice(message); setAuthenticationView("signIn"); }}
+    onCreateStore={() => { rememberVerification(""); setAuthenticationView("signUp"); }}
+    onJoin={() => { rememberVerification(""); setAuthenticationView("join"); }}
+    onVerifyEmail={() => { rememberVerification(""); setAuthenticationView("verifyEmail"); }}
     onBack={() => setAuthenticationView("signIn")} />;
   if (!user) return <SignInPage
     onSignedIn={signedIn => { setUser(signedIn); setSessionExpired(false); setAuthNotice(""); }}
     notice={authNotice}
     onForgotPassword={() => { rememberVerification(""); setAuthNotice(""); setAuthenticationView("passwordReset"); }}
     onCreateStore={() => setAuthenticationView("signUp")}
+    onJoin={() => setAuthenticationView("join")}
     onVerifyEmail={() => { rememberVerification(""); setAuthenticationView("verifyEmail"); }}
     sessionExpired={sessionExpired} />;
-  return <Workspace user={user} onLogout={async () => { await signOut(); setUser(null); }} />;
+  const logout = async () => { await signOut(); setUser(null); };
+  if (authenticationView === "join") return <AuthenticationLayout><section className="sign-in-card">
+    <h1>Use your signup link</h1>
+    <p>You are signed in as {user.username}. Sign out to create an account using this link.</p>
+    {authNotice && <p role="alert">{authNotice}</p>}
+    <button className="button primary" onClick={() => logout().catch(error => setAuthNotice(error.message))}>Sign out and continue</button>
+    <button className="text-button" onClick={() => {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setAuthenticationView("signIn");
+    }}>Keep using my account</button>
+  </section></AuthenticationLayout>;
+  if (["SUPPLIER", "CUSTOMER"].includes(user.role)) return <AccountPortal user={user} onLogout={logout} />;
+  return <Workspace user={user} onLogout={logout} />;
 }
 
 function Workspace({ user, onLogout }) {
@@ -136,6 +170,7 @@ function Workspace({ user, onLogout }) {
   const receivingPage = section === "receiving";
   const purchasingPage = section === "purchase-orders";
   const inventoryPage = section === "inventory";
+  const returnsPage = section === 'supplier-returns';
   const salesPage = section === "sales";
   const wastePage = section === "waste";
   const riskPage = section === "risk";
@@ -144,6 +179,7 @@ function Workspace({ user, onLogout }) {
   const title = dashboardPage
     ? "Dashboard"
     : purchasingPage ? "Purchase orders"
+    : returnsPage ? 'Supplier returns'
     : receivingPage
     ? "Receive stock"
     : salesPage
@@ -199,7 +235,7 @@ function Workspace({ user, onLogout }) {
   }, [pendingStockChange]);
 
   function navigate(nextSection, nextState = null) {
-    if (isClerk && !["products", "inventory", "sales"].includes(nextSection)) return;
+    if (!canNavigate(user.role, nextSection)) return false;
     if (pendingStockChange && nextSection !== section) {
       showToast({
         kind: "warning",
@@ -217,6 +253,7 @@ function Workspace({ user, onLogout }) {
     setActiveFilter("");
     setSort("name");
     setPage(0);
+    return true;
   }
   function saved(message) {
     setDialog(null);
@@ -244,169 +281,32 @@ function Workspace({ user, onLogout }) {
     : 0;
 
   return (
-    <div className="application">
-      <aside className="sidebar">
-        <a
-          className="brand"
-          href="#products"
-          onClick={(event) => {
-            event.preventDefault();
-            navigate("products");
-          }}
-          aria-label="FreshLoop products"
-        >
-          <span className="brand-mark">
-            <Sprout size={23} strokeWidth={1.8} />
-          </span>
-          FreshLoop<span className="brand-period">.</span>
-        </a>
-        <div className="workspace-label">Store workspace</div>
-        <nav aria-label="Main navigation">
-          {!isClerk && <button className={dashboardPage ? "navigation-item selected" : "navigation-item"}
-            data-tooltip="Current stock and risk"
-            onClick={() => navigate("dashboard")} aria-current={dashboardPage ? "page" : undefined}>
-            <ChartNoAxesCombined size={19} /> Dashboard
-          </button>}
-          <button
-            data-tooltip="Maintain product details"
-            className={
-              productsPage ? "navigation-item selected" : "navigation-item"
-            }
-            onClick={() => navigate("products")}
-            aria-current={productsPage ? "page" : undefined}
-          >
-            <Package size={19} />
-            Products
-            {statistics && (
-              <span className="nav-count">{statistics.products}</span>
-            )}
-          </button>
-          {!isClerk && <button
-            data-tooltip="Manage delivery partners"
-            className={
-              section === "suppliers"
-                ? "navigation-item selected"
-                : "navigation-item"
-            }
-            onClick={() => navigate("suppliers")}
-            aria-current={section === "suppliers" ? "page" : undefined}
-          >
-            <Truck size={19} />
-            Suppliers
-            {statistics && (
-              <span className="nav-count">{statistics.suppliers}</span>
-            )}
-          </button>}
-          {!isClerk && <button className={purchasingPage ? "navigation-item selected" : "navigation-item"}
-            data-tooltip="Order stock and track deliveries" onClick={() => navigate("purchase-orders")}
-            aria-current={purchasingPage ? "page" : undefined}>
-            <ShoppingBag size={19} /> Purchase orders
-          </button>}
-          {!isClerk && <button
-            data-tooltip="Record incoming batches"
-            className={
-              receivingPage ? "navigation-item selected" : "navigation-item"
-            }
-            onClick={() => navigate("receiving")}
-            aria-current={receivingPage ? "page" : undefined}
-          >
-            <ClipboardPlus size={19} />
-            Receive stock
-          </button>}
-          <button
-            data-tooltip="Review stock and availability"
-            className={
-              inventoryPage ? "navigation-item selected" : "navigation-item"
-            }
-            onClick={() => navigate("inventory")}
-            aria-current={inventoryPage ? "page" : undefined}
-          >
-            <Boxes size={19} />
-            Inventory
-          </button>
-          <button
-            data-tooltip="Record sales and history"
-            className={
-              salesPage ? "navigation-item selected" : "navigation-item"
-            }
-            onClick={() => navigate("sales")}
-            aria-current={salesPage ? "page" : undefined}
-          >
-            <ShoppingBag size={19} />
-            Sales
-          </button>
-          {!isClerk && <button
-            data-tooltip="Review forecasts and alerts"
-            className={riskPage ? "navigation-item selected" : "navigation-item"}
-            onClick={() => navigate("risk")}
-            aria-current={riskPage ? "page" : undefined}
-          >
-            <ChartNoAxesCombined size={19} />
-            Risk review
-          </button>}
-          {!isClerk && <button
-            data-tooltip="Record disposal and cost"
-            className={
-              wastePage ? "navigation-item selected" : "navigation-item"
-            }
-            onClick={() => navigate("waste")}
-            aria-current={wastePage ? "page" : undefined}
-          >
-            <Trash2 size={19} />
-            Waste
-          </button>}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="store-avatar">
-            <Leaf size={20} />
-          </div>
-          <div>
-            <strong>{user.store.name}</strong>
-            <span>{user.username} · {user.role.toLowerCase()}</span>
-          </div>
-        </div>
-      </aside>
-      <div className="workspace">
-        <header className="topbar">
-          <Breadcrumb
-            items={[
-              { label: "Workspace", onClick: () => navigate(isClerk ? "sales" : "dashboard") },
-              { label: title },
-            ]}
-          />
-          <div className="topbar-right">
-            <span className="development-tag">Development</span>
-            <button type="button" className="text-button" onClick={requestSignOut}>Sign out</button>
-            <span className="date">
-              {new Intl.DateTimeFormat("en-IN", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              }).format(new Date())}
-            </span>
-          </div>
-        </header>
-        <main>
-          <PageHeader
-            title={dashboardPage ? "What needs attention today" : title}
+    <ApplicationShell user={user} section={section} onNavigate={navigate} onLogout={requestSignOut}
+      onAction={action => { if (navigate(action.section) && action.dialog && isAdmin) setDialog({ type: action.dialog }); }}
+      onRecord={(resource, record) => { if (navigate(resource)) setDialog(resource === 'products' ? { type: 'detail', productId: record.id } : { type: 'supplierDetail', supplierId: record.id }); }}>
+          {!dashboardPage && !productsPage && !inventoryPage && !receivingPage && !salesPage && !riskPage && !wastePage && !returnsPage && section !== 'team' && section !== 'suppliers' && <PageHeader
+            title={section === "team" ? "Team & access" : dashboardPage ? "What needs attention today" : title}
             description={
-              dashboardPage
+              section === "team" ? "Invite staff and suppliers, manage account access and share customer signup."
+                : dashboardPage
                 ? "Live stock, recorded transactions and the latest risk estimate."
                 : purchasingPage
                 ? "Order from suppliers, receive partial deliveries and track what remains."
                 : receivingPage
                 ? "Record each delivery with its own quantity and expiry date."
                 : salesPage
-                ? "Sell eligible stock with a clear, traceable batch allocation."
+                ? "Choose a product and quantity to record a sale, or open a past sale to see which batches were used."
                 : wastePage
                 ? "Record stock you disposed of and review its cost by batch."
                 : inventoryPage
-                ? "Inspect stock by batch and review its availability."
+                ? (isClerk ? "Open a batch to check how much you can sell and see its stock history."
+                  : "Open a batch to check its balance, record a physical count or return stock to a supplier.")
                 : productsPage
-                ? "Manage product names, units and selling prices."
+                ? (isAdmin ? "Add products and manage their units, selling prices and reorder settings."
+                  : "Look up a product by name or SKU to check its unit and selling price.")
                 : riskPage
                 ? "Review expiry and potential surplus using recent sales and captured stock."
-                : "Manage delivery partners and their contact details."
+                : (isAdmin ? "Add suppliers and manage their contact details." : "Find a supplier and view their contact details.")
             }
             actions={
               catalogPage && isAdmin && (
@@ -423,9 +323,16 @@ function Workspace({ user, onLogout }) {
                 </button>
               )
             }
-          />
-          {dashboardPage ? (
-            <DashboardPage onNavigate={navigate} />
+          />}
+          {section === "team" ? <TeamPage user={user} /> : dashboardPage ? (
+            <DashboardPage user={user} onNavigate={navigate}
+              onAction={action => { if (navigate(action.section) && action.dialog && isAdmin) setDialog({ type: action.dialog }); }} />
+          ) : productsPage ? (
+            <ProductsPage isAdmin={isAdmin} revision={revision} onAdd={() => setDialog({ type: 'createProduct' })}
+              onOpen={productId => setDialog({ type: 'detail', productId })} />
+          ) : section === 'suppliers' ? (
+            <SuppliersPage isAdmin={isAdmin} revision={revision} onAdd={() => setDialog({ type: 'createSupplier' })}
+              onOpen={supplierId => setDialog({ type: 'supplierDetail', supplierId })} />
           ) : purchasingPage ? (
             <PurchaseOrdersPage
               draft={navigationState}
@@ -436,9 +343,12 @@ function Workspace({ user, onLogout }) {
             <RiskPage onNavigate={navigate} />
           ) : receivingPage ? (
             <ReceivingPage
+              onNavigate={navigate}
               onPendingChange={setPendingStockChange}
               onReceived={() => setRevision((previous) => previous + 1)}
             />
+          ) : returnsPage ? (
+            <SupplierReturnsPage />
           ) : salesPage ? (
             <SalesPage onPendingChange={setPendingStockChange} />
           ) : wastePage ? (
@@ -756,8 +666,6 @@ function Workspace({ user, onLogout }) {
               </section>
             </>
           )}
-        </main>
-      </div>
       {(dialog?.type === "createProduct" || dialog?.type === "editProduct") && (
         <ProductForm
           product={dialog.product}
@@ -787,6 +695,7 @@ function Workspace({ user, onLogout }) {
         <SupplierDetail
           supplierId={dialog.supplierId}
           onClose={() => setDialog(null)}
+          onNavigate={navigate}
           onEdit={isAdmin ? (supplier) => setDialog({ type: "editSupplier", supplier }) : null}
           onDelete={isAdmin ? (record) =>
             setDialog({ type: "deleteCatalog", resource: "suppliers", record })
@@ -829,6 +738,6 @@ function Workspace({ user, onLogout }) {
         />
       )}
       <ToastContainer notifications={toasts} onDismiss={dismissToast} />
-    </div>
+    </ApplicationShell>
   );
 }

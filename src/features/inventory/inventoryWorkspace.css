@@ -1,0 +1,20 @@
+.inventory-page { display:grid; gap:20px; min-width:0; font-family:var(--font-body,Manrope,sans-serif) }
+.fl-inventory-intro h1 { margin:6px 0; font-size:clamp(24px,3vw,34px); letter-spacing:-.04em }
+.fl-inventory-intro p { margin:0; color:var(--text-secondary); font-size:13px }
+.fl-inventory-overview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
+.fl-inventory-overview > div { display:flex; align-items:center; gap:14px; min-width:0; padding:18px; border:1px solid var(--border); border-radius:14px; background:#fff; color:#0f766e }
+.fl-inventory-overview span { display:grid; gap:4px }
+.fl-inventory-overview strong { color:var(--text-primary); font-size:27px; line-height:1 }
+.fl-inventory-overview small { color:var(--text-secondary); font-size:11px }
+.fl-inventory-overview-error { color:var(--text-secondary); font-size:12px }
+.fl-inventory-batches { min-width:0 }
+.fl-inventory-batches .batch-name { display:flex; align-items:center; gap:10px; min-height:48px; text-align:left }
+.fl-inventory-product-copy { display:grid; gap:4px }
+.fl-inventory-product-copy small { color:var(--text-secondary); font-size:11px }
+.fl-inventory-batches .table-region { overflow-x:auto }
+.fl-inventory-batches table { min-width:760px }
+.fl-inventory-detail-product { display:flex; align-items:center; gap:14px; padding:14px; margin-bottom:16px; border-radius:12px; background:#f7f9f6 }
+.fl-inventory-detail-product strong, .fl-inventory-detail-product small { display:block }
+.fl-inventory-detail-product small { margin-top:4px; color:var(--text-secondary); font-size:11px }
+@media(max-width:700px) { .fl-inventory-overview { grid-template-columns:1fr 1fr } .fl-inventory-overview > div { padding:13px } .fl-inventory-overview strong { font-size:23px } }
+@media(max-width:400px) { .fl-inventory-overview { grid-template-columns:1fr } }

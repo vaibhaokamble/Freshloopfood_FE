@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatBusinessDate, formatEligibility } from "../inventory/formatters.js";
+import { ProductImage } from '../../shared/components/images/ProductImage.jsx';
 import {
   formatRiskExposure,
   formatRiskPercent,
@@ -30,14 +31,13 @@ export default function RiskTable({ snapshotPage, busy, onSelect, onPageChange }
             {items.map((batch) => (
               <tr key={batch.batchId}>
                 <td>
-                  <strong>{batch.productName}</strong>
-                  <span className="sale-sku">{batch.batchCode} · {batch.sku}</span>
+                  <div className="fl-risk-product"><ProductImage name={batch.productName} size={64} /><span><strong>{batch.productName}</strong><small>{batch.batchCode} · {batch.sku} · {batch.unit}</small></span></div>
                 </td>
                 <td>
                   {formatBusinessDate(batch.expiresOn)}
                   {batch.daysRemaining <= 3 && (
                     <span className="sale-sku">
-                      {batch.daysRemaining <= 0 ? "Expiry reached" : "Near expiry"}
+                      {batch.daysRemaining <= 0 ? "Expiry reached" : batch.daysRemaining === 1 ? 'Expires tomorrow' : `Expires in ${batch.daysRemaining} days`}
                     </span>
                   )}
                 </td>
@@ -54,7 +54,7 @@ export default function RiskTable({ snapshotPage, busy, onSelect, onPageChange }
                       : formatEligibility(batch.eligibility)}
                   </span>
                 </td>
-                <td className="price">{formatRiskExposure(batch.retailExposure)}</td>
+                <td className="price">{formatRiskExposure(batch.retailExposure)}<small className="fl-risk-suggestion">{batch.eligibility !== 'ELIGIBLE' ? 'Review stock eligibility.' : batch.daysRemaining <= 3 ? 'Prioritize this batch for sale.' : batch.band === 'HIGH' || batch.band === 'CRITICAL' ? 'Review demand and stock soon.' : 'Monitor this batch.'}</small></td>
                 <td>
                   <button
                     type="button"

@@ -92,7 +92,8 @@ export default function RiskPage({ onNavigate }) {
   }
 
   return (
-    <div className="risk-page">
+    <div className="risk-page fl-risk-workspace">
+      <header className="fl-module-intro"><span className="fl-eyebrow">EXPIRY & RISK</span><h1>See what needs attention first.</h1><p>Review expiring batches and the latest saved risk estimate before deciding what to do.</p></header>
       <RiskSnapshot
         metadata={metadata}
         loading={loading}

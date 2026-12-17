@@ -1,0 +1,6 @@
+.fl-returns { display:grid; gap:20px; min-width:0; font-family:var(--font-body,Manrope,sans-serif) }
+.fl-returns-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.fl-returns-steps span { padding:12px; border:1px solid var(--border); border-radius:10px; background:#fff; color:#134e4a; font-size:12px; font-weight:700 }
+.fl-returns-note { display:flex; align-items:center; gap:12px; padding:14px; border-radius:12px; background:#e7f4ef; color:#134e4a }
+.fl-returns-note p { margin:0; font-size:12px; line-height:1.5 }
+@media(max-width:700px) { .fl-returns-steps { grid-template-columns:1fr } }
